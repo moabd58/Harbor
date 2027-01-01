@@ -143,6 +143,7 @@ export default defineConfig(({ mode }) => {
     // Do not let either server invalidate the other's optimized dependency URLs.
     ...(phone ? { cacheDir: "node_modules/.vite-android-phone" } : {}),
     define: {
+      __HARBOR_IPADOS__: JSON.stringify(mode === "ipados"),
       "import.meta.env.HARBOR_TV": JSON.stringify(tv),
       __APP_VERSION__: JSON.stringify(pkg.version),
       __IS_BETA_BUILD__: JSON.stringify(process.env.HARBOR_CHANNEL !== "stable"),

@@ -7,7 +7,18 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from scripts.ipados import verify
+from scripts.ipados import mpv, verify
+
+
+class ArchivePlatform(unittest.TestCase):
+    def test_device_and_simulator(self):
+        mpv.check_platforms(["cmd LC_BUILD_VERSION", " platform 2", "platform IOS"], False)
+        mpv.check_platforms(["platform 7", "platform iOS Simulator"], True)
+
+    def test_mixed_or_unidentified_objects_fail(self):
+        for output in ([], ["platform 2", "platform 1"], ["platform 7"], ["platform MACOS"]):
+            with self.assertRaises(ValueError):
+                mpv.check_platforms(output, False)
 
 
 class IPADVerification(unittest.TestCase):

@@ -64,6 +64,13 @@ def verify(app, platform, frontend):
     html = (frontend / "index.html").read_text()
     assets = re.findall(r'(?:src|href)="(/assets/[^"]+\.(?:js|css))"', html)
     require(any(a.endswith(".js") for a in assets), "built JavaScript entry")
+    require("media-src 'none'" in html and "frame-src 'none'" in html,
+            "iPad entry blocks WebKit playback")
+    # The bootstrap loads the main React application asynchronously.
+    for extension in ("js", "css"):
+        chunks = sorted((frontend / "assets").glob(f"main-*.{extension}"))
+        require(chunks, f"React main {extension} chunk")
+        assets.extend("/" + chunk.relative_to(frontend).as_posix() for chunk in chunks)
     for asset in ["/index.html", *assets]:
         require((frontend / asset[1:]).stat().st_size > 0 and asset.encode() in data,
                 "Tauri asset " + asset)

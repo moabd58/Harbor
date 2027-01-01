@@ -8,18 +8,18 @@ enum NativeError: Error {
 }
 
 @_cdecl("harbor_attach")
-func attach(_ pointer: UnsafeMutableRawPointer) {
+public func attach(_ pointer: UnsafeMutableRawPointer) {
     Player.shared.web = Unmanaged<WKWebView>.fromOpaque(pointer).takeUnretainedValue()
 }
 
 @_cdecl("harbor_free")
-func releaseReply(_ pointer: UnsafeMutablePointer<CChar>) {
+public func releaseReply(_ pointer: UnsafeMutablePointer<CChar>) {
     free(pointer)
 }
 
 // Called only by Tauri's blocking pool. Never block WebKit on mpv or Keychain.
 @_cdecl("harbor_request")
-func request(_ pointer: UnsafePointer<CChar>) -> UnsafeMutablePointer<CChar>? {
+public func request(_ pointer: UnsafePointer<CChar>) -> UnsafeMutablePointer<CChar>? {
     let reply: Payload
     do {
         let data = Data(bytes: pointer, count: strlen(pointer))

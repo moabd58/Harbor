@@ -88,6 +88,20 @@ def manifest(text):
     return header + "    ],\n" + targets + "    ]\n)\n"
 
 
+def check_platforms(lines, simulator):
+    expected = {"7", "IOSSIMULATOR"} if simulator else {"2", "IOS"}
+    found = False
+    for line in lines:
+        fields = line.split()
+        if fields and fields[0] == "platform":
+            value = "".join(fields[1:]).replace("_", "").upper()
+            if value not in expected:
+                raise ValueError(f"Wrong Mach-O archive platform: {value}")
+            found = True
+    if not found:
+        raise ValueError("No LC_BUILD_VERSION platform in Apple archive")
+
+
 def verify(directory):
     for name in LOCAL:
         framework = directory / f"{name}.xcframework"
@@ -99,6 +113,12 @@ def verify(directory):
             variants.add(lib.get("SupportedPlatformVariant", "device"))
             binary = framework / lib["LibraryIdentifier"] / lib["LibraryPath"] / name
             run("xcrun", "lipo", binary, "-verify_arch", "arm64")
+            # Read the archive members too. Both macOS and iOS can be arm64.
+            with subprocess.Popen(["xcrun", "otool", "-arch", "arm64", "-l", binary],
+                                  text=True, stdout=subprocess.PIPE) as process:
+                check_platforms(process.stdout, lib.get("SupportedPlatformVariant") == "simulator")
+                if process.wait() != 0:
+                    raise ValueError(f"Cannot inspect {binary}")
         if variants != {"device", "simulator"}:
             raise ValueError(f"Missing SDK slice for {name}")
 

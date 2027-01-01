@@ -1,6 +1,7 @@
 import { platform as nativePlatform } from "@tauri-apps/plugin-os";
 
-export const IPADOS_BUILD = import.meta.env.MODE === "ipados";
+declare const __HARBOR_IPADOS__: boolean;
+export const IPADOS_BUILD = typeof __HARBOR_IPADOS__ !== "undefined" && __HARBOR_IPADOS__;
 
 function isTauri(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;

@@ -75,7 +75,7 @@ jobs:
           path: src-tauri/ipados/build/Harbor-iPadOS-unsigned.ipa
           if-no-files-found: error
           retention-days: 30
-          compression-level: 0
+          archive: false
       - uses: actions/upload-artifact@v7
         with:
           name: Harbor-iPadOS-verification
@@ -115,5 +115,6 @@ jobs:
         with:
           name: Harbor-iPadOS-signed.ipa
           path: Harbor-iPadOS-signed.ipa
+          archive: false
           retention-days: 30
           if-no-files-found: error

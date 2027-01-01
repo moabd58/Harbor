@@ -16,6 +16,9 @@ for runtime in sorted(devices, reverse=True):
 sys.exit("No available iPad simulator")
 ')
 xcrun simctl bootstatus "$device" -b
+# Only the simulator needs a local ad hoc signature to launch. The device
+# package has already been verified and is outside this products directory.
+codesign --force --sign - --timestamp=none "$app"
 xcrun simctl install "$device" "$app"
 container=$(xcrun simctl get_app_container "$device" "$bundle" data)
 test -d "$container/tmp"

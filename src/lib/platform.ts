@@ -8,10 +8,11 @@ export function isWeb(): boolean {
   return typeof window !== "undefined" && !("__TAURI_INTERNALS__" in window);
 }
 
-export type OsClass = "linux" | "macos" | "windows" | "android" | "web";
+export type OsClass = "linux" | "macos" | "windows" | "android" | "ios" | "web";
 
 function detectOs(): OsClass {
   const platform = nativePlatform();
+  if (platform === "ios") return "ios";
   if (platform === "linux") return "linux";
   if (platform === "macos") return "macos";
   if (platform === "windows") return "windows";
@@ -158,6 +159,7 @@ export function isMobileDesktopPreview(): boolean {
 export function isMobilePhoneLayout(): boolean {
   return (
     mobileDesktopPreview ||
+    osClass() === "ios" ||
     (isAndroid() && !isAndroidTv()) ||
     (typeof window !== "undefined" && !isRemoteRoute() && isMobileWeb())
   );

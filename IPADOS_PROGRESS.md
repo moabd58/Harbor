@@ -19,3 +19,10 @@ Linux x86_64, two CPUs, 8 GiB, Node 24.22.3, installed pnpm 11.9.0 and Rust 1.10
 5. Validate storage, Files, sharing, history, callbacks and playback lifecycle on iPad.
 6. Test responsive controls, split view, landscape, keyboard, RTL and VoiceOver.
 7. Regression checks and final CI with checksum. Record run link, artifact size and device matrix before calling complete.
+
+## Phase 2 — foundation after 470df76
+
+Added src-tauri/ipados with its own Cargo.lock (Tauri 2.13.1), XcodeGen project.yml, Swift entry, Tauri config and scoped capabilities. scripts/ipados/build.sh prepares assets, builds staticlib and uses explicit products directories. package.json and vite.config.ts select a single Safari 17 main entry. src/lib/platform.ts enables Harbor's tablet shell. No desktop dependencies added to main crate.
+
+- `cargo generate-lockfile` succeeded in src-tauri/ipados. `CARGO_PROFILE_DEV_DEBUG=0 cargo check --locked --target aarch64-apple-ios` reached objc2-exception-helper and failed without clang/xcrun. Linux `pnpm exec tauri ios --help` has no ios subcommand. Based entry, libraries and target settings on the upstream Tauri iOS template. Python jsonschema validation against installed Tauri CLI schema, YAML parsing and `bash -n scripts/ipados/build.sh` passed.
+- XcodeGen generation, compilation and boot pending on macOS. No device or simulator build. Local frontend checks in progress.

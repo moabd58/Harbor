@@ -153,3 +153,12 @@ src-tauri/resources/music-module/
 /src-tauri/android-python/
 /src-tauri/android-mpv/
 /src-tauri/android-discord/
+
+/dist-ipados/
+/src-tauri/ipados/target/
+/src-tauri/ipados/gen/
+/src-tauri/ipados/build/
+/src-tauri/ipados/Harbor.xcodeproj/
+/src-tauri/ipados/Assets.xcassets/
+/src-tauri/ipados/Info.plist
+/src-tauri/ipados/native/

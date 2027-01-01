@@ -1,0 +1,18 @@
+{
+  "productName": "Harbor",
+  "version": "1.1.0",
+  "identifier": "app.harbor.ipados",
+  "build": {
+    "frontendDist": "../../dist-ipados",
+    "beforeBuildCommand": "pnpm run build:ipados"
+  },
+  "app": {
+    "windows": [{ "label": "main", "title": "Harbor", "url": "index.html" }],
+    "security": { "assetProtocol": { "enable": true, "scope": [] } }
+  },
+  "bundle": {
+    "icon": ["../icons/icon.png"],
+    "iOS": { "minimumSystemVersion": "17.0" }
+  },
+  "plugins": { "deep-link": { "mobile": [{ "scheme": ["harbor", "stremio"] }] } }
+}

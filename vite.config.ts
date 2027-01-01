@@ -156,7 +156,9 @@ export default defineConfig(({ mode }) => {
     // failure is a bare SyntaxError before React mounts, with no error surface
     // on a device you cannot open devtools on. Pin a floor the hardware meets.
     // This lowers syntax only; esbuild adds no API polyfills.
-    ...(android || webTv
+    ...(mode === "ipados"
+      ? { build: { target: "safari17", outDir: "dist-ipados" } }
+      : android || webTv
       ? {
           build: {
             ...(webTv

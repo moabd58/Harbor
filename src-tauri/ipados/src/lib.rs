@@ -47,6 +47,10 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             install_features,
             native::play,
+            native::secrets_read,
+            native::secrets_write,
+            native::ipad_pick_video,
+            native::ipad_share,
             settings_store::settings_read,
             settings_store::settings_write,
             settings_store::user_data_read,

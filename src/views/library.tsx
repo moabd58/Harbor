@@ -1,3 +1,4 @@
+import { emitListToast } from "@/components/lists/list-toast";
 import {
   BarChart3,
   Bookmark,
@@ -6,11 +7,14 @@ import {
   Eye,
   EyeOff,
   HardDrive,
+  FolderOpen,
   Library,
   Server,
   SlidersHorizontal,
   Star,
 } from "lucide-react";
+import { IPADOS_BUILD } from "@/lib/platform";
+import { invoke } from "@tauri-apps/api/core";
 import { UiIcon } from "@/components/ui-icon";
 import { Profiled } from "@/components/profiled";
 import { AnchoredMenu } from "@/components/anchored-menu";
@@ -350,6 +354,16 @@ function Header({
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-4 self-center">
+          {IPADOS_BUILD && (
+            <button
+              type="button"
+              className="flex min-h-11 items-center gap-2 text-ink"
+              onClick={() => void invoke("ipad_pick_video").catch(() => emitListToast(t("Could not open the folder picker. Try again."), "error"))}
+            >
+              <FolderOpen size={18} />
+              {t("Local")}
+            </button>
+          )}
           <button
             ref={tabsButtonRef}
             type="button"

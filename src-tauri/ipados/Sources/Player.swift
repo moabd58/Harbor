@@ -21,6 +21,7 @@ final class Player {
     private let queue = DispatchQueue(label: "app.harbor.mpv", qos: .userInitiated)
     private var surface: Surface?
     private var handle: OpaquePointer?
+    private var scopedURL: URL?
     private var session = ""
     private var loaded = false
     private var title = ""
@@ -63,7 +64,13 @@ final class Player {
 
     // Only accept media URLs. Never interpret a playlist as a list of local files,
     // arbitrary mpv commands, scripts, shader paths or user configuration.
-    private func media(_ raw: String) throws -> String {
+    private func media(_ raw: String, local: Bool = false) throws -> String {
+        if local && raw.hasPrefix("harbor-file://") {
+            let url = try DispatchQueue.main.sync { try Documents.shared.resolve(raw) }
+            if url.startAccessingSecurityScopedResource() { scopedURL = url }
+            guard FileManager.default.isReadableFile(atPath: url.path) else { throw NativeError.unavailable }
+            return url.path
+        }
         guard !raw.contains("\0"), let url = URL(string: raw), url.host != nil,
               ["https", "http"].contains(url.scheme?.lowercased() ?? ""),
               url.user == nil, url.password == nil else { throw NativeError.invalidRequest }
@@ -78,7 +85,7 @@ final class Player {
             if let url = input["url"] as? String {
                 stop()
                 session = id
-                do { try open(try media(url), input) }
+                do { try open(try media(url, local: true), input) }
                 catch { stop(); throw error }
                 return
             }
@@ -175,6 +182,8 @@ final class Player {
             mpv_set_wakeup_callback(h, nil, nil)
             mpv_terminate_destroy(h)
         }
+        scopedURL?.stopAccessingSecurityScopedResource()
+        scopedURL = nil
         observations.forEach { NotificationCenter.default.removeObserver($0) }
         observations.removeAll()
         for (remote, token) in remotes { remote.removeTarget(token) }

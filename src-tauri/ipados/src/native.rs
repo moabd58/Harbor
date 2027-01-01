@@ -59,3 +59,39 @@ async fn request(input: Value) -> Result<Value, String> {
 pub async fn play(request: Value) -> Result<Value, String> {
     self::request(serde_json::json!({"op":"play", "input":request})).await
 }
+
+#[tauri::command]
+pub async fn secrets_read() -> Result<Value, String> {
+    request(serde_json::json!({"op":"read"})).await
+}
+
+#[tauri::command]
+pub async fn secrets_write(content: String) -> Result<Value, String> {
+    serde_json::from_str::<serde_json::Map<String, Value>>(&content)
+        .map_err(|_| "Invalid credential store".to_owned())?;
+    request(serde_json::json!({"op":"write","content":content})).await
+}
+
+#[tauri::command]
+pub async fn ipad_pick_video() -> Result<Value, String> {
+    request(serde_json::json!({"op":"pick"})).await
+}
+
+#[tauri::command]
+pub async fn ipad_share(link: String) -> Result<Value, String> {
+    if !link.starts_with("harbor://detail/") {
+        return Err("Expected a Harbor detail link".into());
+    }
+    request(serde_json::json!({"op":"share","link":link})).await
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn harbor_open_file(raw: *const c_char) {
+    if let Some(app) = APP.get() {
+        if !raw.is_null() {
+            if let Ok(path) = CStr::from_ptr(raw).to_str() {
+                let _ = app.emit_to("main", "harbor:open-file", path);
+            }
+        }
+    }
+}

@@ -27,6 +27,15 @@ func request(_ pointer: UnsafePointer<CChar>) -> UnsafeMutablePointer<CChar>? {
             throw NativeError.invalidRequest
         }
         switch body["op"] as? String {
+        case "read":
+            reply = ["value": try Credentials.read()]
+        case "write":
+            guard let json = body["content"] as? String else { throw NativeError.invalidRequest }
+            try Credentials.write(json)
+            reply = ["value": true]
+        case "share", "pick":
+            try DispatchQueue.main.sync { try Documents.shared.present(body["link"] as? String) }
+            reply = ["value": true]
         case "play":
             guard let input = body["input"] as? Payload else { throw NativeError.invalidRequest }
             try Player.shared.perform(input)

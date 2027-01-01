@@ -30,6 +30,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { useActiveAddon } from "@/lib/active-addon";
 import { copyText } from "@/components/player/copy-link-button";
 import { emitListToast } from "@/components/lists/list-toast";
+import { IPADOS_BUILD } from "@/lib/platform";
 import { shareDeepLink } from "@/lib/deep-link";
 import { readActiveStremioAuthKey, useAuth } from "@/lib/auth";
 import {
@@ -367,9 +368,13 @@ export function ContextMenu() {
   const readChapterIds = useReadMangaChapterIds(mangaChapter?.mangaId);
 
   const shareLink = (type: string, id: string) => {
-    void copyText(shareDeepLink(type, id)).then((ok) => {
+    const link = shareDeepLink(type, id);
+    const copy = () => copyText(link).then((ok) => {
       if (ok) emitListToast(t("Link copied"));
     });
+    if (IPADOS_BUILD) {
+      void import("@tauri-apps/api/core").then(({invoke}) => invoke("ipad_share", {link})).catch(copy);
+    } else void copy();
     close();
   };
 
@@ -804,7 +809,7 @@ export function ContextMenu() {
           membershipOnly: !organizedMedia,
         },
       };
-    if (meta.type !== "movie" && meta.type !== "series")
+    if (IPADOS_BUILD || (meta.type !== "movie" && meta.type !== "series"))
       items.push(
         <Item
           key="share-link"

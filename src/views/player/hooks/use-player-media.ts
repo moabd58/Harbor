@@ -270,7 +270,7 @@ export function usePlayerMedia(params: {
   const customNativeSubStyle =
     !phone && subEmbed && hasCustomMpvSubtitleStyle(settings.mpvExtraOptions);
   const subNativeRender =
-    subAssNative || mpvNativeWindow || customNativeSubStyle || (subEmbed && selectedImageSub);
+    (IPADOS_BUILD && subEmbed) || subAssNative || mpvNativeWindow || customNativeSubStyle || (subEmbed && selectedImageSub);
   const assNativeActive = selectedAssSub && (subNativeRender || !subEmbed);
   const imageNativeActive = selectedImageSub && (subNativeRender || !subEmbed);
   const assNormalizeScale = useAssNormalize({

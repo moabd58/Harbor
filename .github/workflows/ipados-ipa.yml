@@ -4,6 +4,11 @@ on:
     branches: [feature/ipados]
   pull_request:
   workflow_dispatch:
+    inputs:
+      sign:
+        description: Also sign with the configured Apple profile and certificate
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -21,7 +26,7 @@ jobs:
       NODE_OPTIONS: --max-old-space-size=8192
       BUNDLE_ID: ${{ vars.IPADOS_BUNDLE_ID }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Check Apple toolchain
@@ -32,8 +37,8 @@ jobs:
           xcodebuild -showsdks
           echo "key=$(xcodebuild -version | tail -1 | tr -d ' ')-$(xcrun --sdk iphoneos --show-sdk-version)-$(xcrun --sdk iphonesimulator --show-sdk-version)" >> "$GITHUB_OUTPUT"
           brew install xcodegen autoconf automake libtool ninja rename meson nasm sdl2 glslang pkgconf wget
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v6
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: pnpm
@@ -43,14 +48,14 @@ jobs:
         run: |
           rustup toolchain install 1.101.0 --profile minimal --target aarch64-apple-ios,aarch64-apple-ios-sim
           rustup default 1.101.0
-      - uses: actions/cache@v5
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
             src-tauri/ipados/target
           key: rust-1.101.0-arm64-${{ steps.sdk.outputs.key }}-${{ hashFiles('src-tauri/ipados/Cargo.*', 'harbor-core/Cargo.toml', 'scripts/ipados/**') }}
-      - uses: actions/cache@v5
+      - uses: actions/cache@v6
         with:
           path: |
             src-tauri/ipados/native
@@ -59,9 +64,11 @@ jobs:
       - name: Build ARM64 applications
         run: scripts/ipados/build.sh iphonesimulator iphoneos
       - name: Verify simulator and package unsigned device binary
+        shell: bash
         run: |
           python3 scripts/ipados/verify.py src-tauri/ipados/build/iphonesimulator/Products/Harbor.app IOSSIMULATOR
           scripts/ipados/package.sh
+          scripts/ipados/smoke.sh | tee -a src-tauri/ipados/build/verification.txt
       - uses: actions/upload-artifact@v7
         with:
           name: Harbor-iPadOS-unsigned.ipa
@@ -77,3 +84,36 @@ jobs:
             src-tauri/ipados/build/verification.txt
           if-no-files-found: error
           retention-days: 30
+
+  signed:
+    if: github.event_name == 'workflow_dispatch' && inputs.sign
+    needs: ipa
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: Harbor-iPadOS-unsigned.ipa
+      - name: Sign a separate copy if provisioned
+        id: sign
+        env:
+          APPLE_CERT_P12_BASE64: ${{ secrets.APPLE_CERT_P12_BASE64 }}
+          APPLE_CERT_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
+          APPLE_PROVISIONING_PROFILE_BASE64: ${{ secrets.APPLE_PROVISIONING_PROFILE_BASE64 }}
+        run: |
+          if [[ -z "$APPLE_CERT_P12_BASE64" || -z "$APPLE_CERT_PASSWORD" || -z "$APPLE_PROVISIONING_PROFILE_BASE64" ]]; then
+            echo "::notice::No complete signing configuration"
+            exit 0
+          fi
+          scripts/ipados/sign.sh
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        if: steps.sign.outputs.signed == 'true'
+        with:
+          name: Harbor-iPadOS-signed.ipa
+          path: Harbor-iPadOS-signed.ipa
+          retention-days: 30
+          if-no-files-found: error

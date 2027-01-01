@@ -115,7 +115,10 @@ export default defineConfig(({ mode }) => {
         transformIndexHtml: {
           order: "pre",
           handler: (html: string) =>
-            html.replace('src="/src/main.tsx"', 'src="/src/main-ipados.ts"'),
+            html
+              // No WebKit media fallback, including embedded video frames.
+              .replace("<head>", `<head><meta http-equiv="Content-Security-Policy" content="media-src 'none'; object-src 'none'; frame-src 'none'">`)
+              .replace('src="/src/main.tsx"', 'src="/src/main-ipados.ts"'),
         },
       },
       phone && {

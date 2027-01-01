@@ -26,6 +26,9 @@ mod subtitle_credentials;
 #[path = "../../src/thumb_cache.rs"]
 mod thumb_cache;
 
+#[path = "../../src/stremio_auth.rs"]
+mod stremio_auth;
+
 mod native;
 
 #[tauri::command]
@@ -46,9 +49,12 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             install_features,
+            stremio_auth::stremio_auth_start,
             native::play,
-            native::secrets_read,
-            native::secrets_write,
+            native::mpv_set_property,
+            native::ipad_ready,
+            native::keychain_read,
+            native::keychain_write,
             native::ipad_pick_video,
             native::ipad_share,
             settings_store::settings_read,

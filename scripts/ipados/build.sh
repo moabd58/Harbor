@@ -2,6 +2,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 export IPHONEOS_DEPLOYMENT_TARGET=17.0
+export BUNDLE_ID="${BUNDLE_ID:-app.harbor.ipados}"
+export TAURI_CONFIG=$(python3 -c 'import json, os; print(json.dumps({"identifier": os.environ["BUNDLE_ID"]}))')
 config=${CONFIGURATION:-Release}
 [[ "$config" == Release || "$config" == Debug ]] || exit 2
 pnpm run build:ipados
@@ -16,8 +18,9 @@ mkdir -p "$assets"/{AppIcon.appiconset,LaunchBackground.colorset,LaunchLogo.imag
 cp ../icons/128x128.png "$assets/LaunchLogo.imageset/logo.png"
 echo '{"images":[{"idiom":"universal","filename":"logo.png","scale":"2x"}],"info":{"author":"xcode","version":1}}' > "$assets/LaunchLogo.imageset/Contents.json"
 echo '{"colors":[{"idiom":"universal","color":{"color-space":"srgb","components":{"red":"0.067","green":"0.071","blue":"0.078","alpha":"1.0"}}}],"info":{"author":"xcode","version":1}}' > "$assets/LaunchBackground.colorset/Contents.json"
-sips -s format jpeg ../icons/ios/AppIcon-512@2x.png --out "$assets/AppIcon.appiconset/icon.jpg"
-echo '{"images":[{"filename":"icon.jpg","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}' > "$assets/AppIcon.appiconset/Contents.json"
+sips -s format jpeg ../icons/ios/AppIcon-512@2x.png --out build/icon.jpg
+sips -s format png build/icon.jpg --out "$assets/AppIcon.appiconset/icon.png"
+echo '{"images":[{"filename":"icon.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}' > "$assets/AppIcon.appiconset/Contents.json"
 xcodegen generate
 for sdk in "${@:-iphoneos}"; do
   case "$sdk" in

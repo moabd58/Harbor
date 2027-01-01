@@ -8,7 +8,7 @@ import {
   setNativeFullscreen,
   subscribeFullscreen,
 } from "@/lib/fullscreen-state";
-import { isAndroid, isMacDesktop } from "@/lib/platform";
+import { IPADOS_BUILD, isAndroid, isMacDesktop } from "@/lib/platform";
 import {
   openExternalUrlStrict as dispatchExternalUrlStrict,
   type ExternalUrlOpenAdapter,
@@ -16,7 +16,7 @@ import {
 
 export type { ExternalUrlOpenAdapter } from "@/lib/social/external-system-opener";
 
-const win: Window | null = isTauri() && !isAndroid() ? getCurrentWindow() : null;
+const win: Window | null = isTauri() && !IPADOS_BUILD && !isAndroid() ? getCurrentWindow() : null;
 
 const IS_MAC = isMacDesktop();
 

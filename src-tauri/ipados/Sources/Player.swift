@@ -41,7 +41,7 @@ final class Player {
     }
 
     private func command(_ args: [String]) throws {
-        var strings = args.map { UnsafePointer<CChar>(strdup($0)) }
+        var strings: [UnsafePointer<CChar>?] = args.map { UnsafePointer<CChar>(strdup($0)) }
         strings.append(nil)
         defer { strings.forEach { free(UnsafeMutablePointer(mutating: $0)) } }
         try check(mpv_command(handle, &strings))
@@ -75,6 +75,13 @@ final class Player {
               ["https", "http"].contains(url.scheme?.lowercased() ?? ""),
               url.user == nil, url.password == nil else { throw NativeError.invalidRequest }
         return raw
+    }
+
+    func style(_ name: String, _ value: String) throws {
+        try queue.sync {
+            guard loaded, handle != nil else { throw NativeError.unavailable }
+            try set(name, value)
+        }
     }
 
     func perform(_ input: Payload) throws {

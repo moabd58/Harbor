@@ -47,3 +47,13 @@ Checked actions/runner-images macos-15-arm64 inventory for /Applications/Xcode_2
 
 - App.tsx routes iPad edge swipes through existing back handlers. ipad-navigation.ts reverses direction for RTL. src/styles/ipados.css adds insets, larger touch targets, focus and reduced motion. Suppressed desktop window and hybrid title controls. Player uses touch gestures in both shell modes. Existing usePhoneShell changes on matchMedia for 960 by 560 or wider/taller. No device measurements.
 - Ran the single-file Node command on tests/player-ipados.test.ts with a deliberately wrong expected PiP capability (failed), restored it and passed. Vite+ 1.5.1 formatted 22 files and linted 17 TS/TSX files with no lint findings. Existing Vite+ config-load warnings include awards alias resolution and deprecated esbuild options. Expanded player, navigation and subtitle regressions and pnpm run build pending.
+
+## Phase 7 — verification, first iteration after ea5fb3e
+
+Selected 73 Node test files passed (mobile loading/search, phone navigation, Android player, initial volume, resume, room names, subtitle suite). Linux-system Tauri build stopped during Capstan JDK fetch. This Linux machine has a JRE but lacks jmods, desktop GLib development files and Apple tools. The iOS Rust type-only pass exposed duplicate macro exports from shared settings and iPad secret commands. Renamed the Rust symbols to keychain_read/write, preserving secrets_read/write IPC names with the Tauri rename attribute. Added the shared Stremio auth command. Added simulator readiness smoke and optional separate signing scripts and workflow steps. No Apple test executed. Fork still returned 404.
+
+### Type-analysis result
+
+Second `DOCS_RS=1 CARGO_PROFILE_DEV_DEBUG=0 cargo check --target aarch64-apple-ios` succeeded after the Keychain macro fix with only shared phone/music cfg warnings. Added check-cfg declarations for those other-platform names and started the locked equivalent for aarch64-apple-ios-sim. Neither run links the Apple libraries. Cargo clean removed only generated desktop debug output to conserve disk. Node build still running.
+
+- Connected native subtitle visibility and a restricted style property list, disabled embedded HTML media and frames in the iPad entry, updated the desktop window adapter and made the Vite config path explicit. Added tests/test_ipados.py for verifier rejection cases. Python discovery now 39 tests, one skip, no failures. Checked latest action release tags and verified Xcode 26.3 SDK inventory.

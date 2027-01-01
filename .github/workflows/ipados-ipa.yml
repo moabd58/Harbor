@@ -1,0 +1,73 @@
+name: Harbor iPadOS
+on:
+  push:
+    branches: [feature/ipados]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ipados-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ipa:
+    runs-on: macos-15
+    timeout-minutes: 180
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      NODE_OPTIONS: --max-old-space-size=8192
+      BUNDLE_ID: ${{ vars.IPADOS_BUNDLE_ID }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check Apple toolchain
+        id: sdk
+        run: |
+          test "$(uname -m)" = arm64
+          xcodebuild -version
+          xcodebuild -showsdks
+          echo "key=$(xcodebuild -version | tail -1 | tr -d ' ')-$(xcrun --sdk iphoneos --show-sdk-version)-$(xcrun --sdk iphonesimulator --show-sdk-version)" >> "$GITHUB_OUTPUT"
+          brew install xcodegen
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run typecheck
+      - name: Install Rust
+        run: |
+          rustup toolchain install 1.101.0 --profile minimal --target aarch64-apple-ios,aarch64-apple-ios-sim
+          rustup default 1.101.0
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/ipados/target
+          key: rust-1.101.0-arm64-${{ steps.sdk.outputs.key }}-${{ hashFiles('src-tauri/ipados/Cargo.*', 'harbor-core/Cargo.toml', 'scripts/ipados/**') }}
+      - name: Build ARM64 applications
+        run: scripts/ipados/build.sh iphonesimulator iphoneos
+      - name: Verify simulator and package unsigned device binary
+        run: |
+          python3 scripts/ipados/verify.py src-tauri/ipados/build/iphonesimulator/Products/Harbor.app IOSSIMULATOR
+          scripts/ipados/package.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Harbor-iPadOS-unsigned.ipa
+          path: src-tauri/ipados/build/Harbor-iPadOS-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Harbor-iPadOS-verification
+          path: |
+            src-tauri/ipados/build/Harbor-iPadOS-unsigned.ipa.sha256
+            src-tauri/ipados/build/verification.txt
+          if-no-files-found: error
+          retention-days: 30

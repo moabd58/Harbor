@@ -26,3 +26,7 @@ Added src-tauri/ipados with its own Cargo.lock (Tauri 2.13.1), XcodeGen project.
 
 - `cargo generate-lockfile` succeeded in src-tauri/ipados. `CARGO_PROFILE_DEV_DEBUG=0 cargo check --locked --target aarch64-apple-ios` reached objc2-exception-helper and failed without clang/xcrun. Linux `pnpm exec tauri ios --help` has no ios subcommand. Based entry, libraries and target settings on the upstream Tauri iOS template. Python jsonschema validation against installed Tauri CLI schema, YAML parsing and `bash -n scripts/ipados/build.sh` passed.
 - XcodeGen generation, compilation and boot pending on macOS. No device or simulator build. Local frontend checks in progress.
+
+## Phase 3 — pipeline after ab5d7ec, execution blocked
+
+Checked actions/runner-images macos-15-arm64 inventory for /Applications/Xcode_26.3.app and actions/upload-artifact latest v7.0.2. Added .github/workflows/ipados-ipa.yml and scripts/ipados/{package.sh,verify.py}. `actionlint .github/workflows/ipados-ipa.yml` (1.7.12), YAML, Python syntax and Bash syntax passed. `scripts/ipados/package.sh` correctly failed with absent Harbor.app. `gh repo view moabd58/Harbor --json viewerPermission,parent` still cannot resolve and Actions permissions returned 404. No authorized write destination. First IPA gate remains unmet. Continue native work without publishing the foundational revision.

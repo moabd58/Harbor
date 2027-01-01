@@ -29,6 +29,7 @@ export function androidCommand(
 
 export function createAndroidMpvBridge(
   options: {
+    ipad?: boolean;
     anime4kShaders?: string[];
     renderer?: "gpu-next" | "gpu";
     hdrToSdr?: boolean;
@@ -46,7 +47,7 @@ export function createAndroidMpvBridge(
   const framing = new Map<string, string | number | boolean>();
   let shaderProps: Record<string, string> = {};
   function applyShaders() {
-    if (!session) return;
+    if (!session || options.ipad) return;
     void androidCommand(session, "shaders", undefined, { files: chain }).catch(() => {});
     for (const [name, value] of Object.entries(shaderProps)) send(name, value);
   }
@@ -244,18 +245,18 @@ export function createAndroidMpvBridge(
     },
     async exitPiP() {},
     async requestFullscreen() {
-      await document.documentElement.requestFullscreen();
+      if (!options.ipad) await document.documentElement.requestFullscreen();
     },
     async exitFullscreen() {
       if (document.fullscreenElement) await document.exitFullscreen();
     },
     capabilities: () => ({
       engine: "mpv",
-      pictureInPicture: true,
+      pictureInPicture: !options.ipad,
       airplay: false,
       chromecast: false,
       hdrPassthrough: false,
-      hardwareDecode: true,
+      hardwareDecode: !options.ipad,
     }),
   };
 }

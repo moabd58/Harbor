@@ -55,6 +55,11 @@ def verify(app, platform, frontend):
     for line in links.splitlines()[1:]:
         if not line.strip().startswith(("/System/Library/", "/usr/lib/")):
             raise ValueError(f"unexpected dynamic dependency {line}")
+    symbols = output("xcrun", "nm", "-U", binary)
+    for symbol in ("mpv_create", "mpv_initialize", "mpv_command", "mpv_wait_event", "avcodec_open2"):
+        require(re.search(r" [Tt] _" + symbol + r"$", symbols, re.M), "linked " + symbol)
+    require((app / "roots.pem").stat().st_size > 0, "TLS roots")
+    require((app / "Licenses/mpv.lock.json").is_file(), "native dependency notices")
     data = binary.read_bytes()
     html = (frontend / "index.html").read_text()
     assets = re.findall(r'(?:src|href)="(/assets/[^"]+\.(?:js|css))"', html)

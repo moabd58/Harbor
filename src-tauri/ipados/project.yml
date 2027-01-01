@@ -2,6 +2,9 @@ name: Harbor
 options:
   deploymentTarget:
     iOS: "17.0"
+packages:
+  MPVKit:
+    path: native
 targets:
   Harbor:
     type: application
@@ -9,6 +12,11 @@ targets:
     sources:
       - Sources
       - Assets.xcassets
+      - path: native/Licenses
+        type: folder
+        buildPhase: resources
+      - path: build/roots.pem
+        buildPhase: resources
     info:
       path: Info.plist
       properties:
@@ -45,6 +53,9 @@ targets:
         STRIP_INSTALLED_PRODUCT: false
         COPY_PHASE_STRIP: false
     dependencies:
+      - package: MPVKit
+        product: MPVKit
+      - sdk: MediaPlayer.framework
       - sdk: CoreGraphics.framework
       - sdk: Metal.framework
       - sdk: MetalKit.framework

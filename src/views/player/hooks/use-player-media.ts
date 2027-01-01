@@ -5,7 +5,7 @@ import { downloadText } from "@/lib/download-text";
 import { getCuesAnySource, subtitleDownloadError } from "@/lib/subtitles/extract";
 import { invoke } from "@tauri-apps/api/core";
 import { toSrt } from "@/lib/subtitles/serialize";
-import { usesAndroidMpv, isWindowsDesktop } from "@/lib/platform";
+import { IPADOS_BUILD, usesAndroidMpv, isWindowsDesktop } from "@/lib/platform";
 import { isAssTrack, isImageSubTrack } from "@/lib/player/sub-format";
 import { hasCustomMpvSubtitleStyle } from "@/lib/player/mpv-tuning";
 import { clearImportedSubs } from "@/lib/player/imported-subs";
@@ -249,7 +249,7 @@ export function usePlayerMedia(params: {
     prepareLiveSync,
   ]);
 
-  const phone = usesAndroidMpv();
+  const phone = IPADOS_BUILD || usesAndroidMpv();
   const videoInHarborWebview = engine === "mpv" && (params.embedActive || phone);
   const subEmbed = engine === "mpv" && videoInHarborWebview;
   const mpvNativeWindow = engine === "mpv" && !videoInHarborWebview;

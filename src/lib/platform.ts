@@ -1,5 +1,7 @@
 import { platform as nativePlatform } from "@tauri-apps/plugin-os";
 
+export const IPADOS_BUILD = import.meta.env.MODE === "ipados";
+
 function isTauri(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 }
@@ -23,6 +25,7 @@ function detectOs(): OsClass {
 let cachedOs: OsClass | null = null;
 
 export function osClass(): OsClass {
+  if (IPADOS_BUILD) return "ios";
   if (cachedOs !== null) return cachedOs;
   // Settings can load before the OS plugin. Don't cache that early fallback.
   if (!isTauri() || !("__TAURI_OS_PLUGIN_INTERNALS__" in window)) return "web";

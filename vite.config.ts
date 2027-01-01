@@ -110,6 +110,13 @@ export default defineConfig(({ mode }) => {
         },
       },
       tv && olderBrowserStyles(webTv ? "web" : "android"),
+      mode === "ipados" && {
+        name: "harbor-ipados-entry",
+        transformIndexHtml: {
+          order: "pre",
+          handler: (html: string) => html.replace('src="/src/main.tsx"', 'src="/src/main-ipados.ts"'),
+        },
+      },
       phone && {
         name: "harbor-phone-entry",
         transformIndexHtml: {

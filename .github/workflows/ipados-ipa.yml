@@ -31,7 +31,7 @@ jobs:
           xcodebuild -version
           xcodebuild -showsdks
           echo "key=$(xcodebuild -version | tail -1 | tr -d ' ')-$(xcrun --sdk iphoneos --show-sdk-version)-$(xcrun --sdk iphonesimulator --show-sdk-version)" >> "$GITHUB_OUTPUT"
-          brew install xcodegen
+          brew install xcodegen autoconf automake libtool ninja rename meson nasm sdl2 glslang pkgconf wget
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v6
         with:
@@ -50,6 +50,12 @@ jobs:
             ~/.cargo/git
             src-tauri/ipados/target
           key: rust-1.101.0-arm64-${{ steps.sdk.outputs.key }}-${{ hashFiles('src-tauri/ipados/Cargo.*', 'harbor-core/Cargo.toml', 'scripts/ipados/**') }}
+      - uses: actions/cache@v5
+        with:
+          path: |
+            src-tauri/ipados/native
+            ~/Library/Caches/org.swift.swiftpm
+          key: mpv-ios17-arm64-sim-device-${{ steps.sdk.outputs.key }}-${{ hashFiles('scripts/ipados/mpv.*', 'scripts/ipados/build.sh', 'src-tauri/ipados/project.yml') }}
       - name: Build ARM64 applications
         run: scripts/ipados/build.sh iphonesimulator iphoneos
       - name: Verify simulator and package unsigned device binary

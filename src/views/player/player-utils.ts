@@ -4,7 +4,7 @@ import { createExternalMpvBridge, type ExternalMpvOptions } from "@/lib/player/e
 import type { MpvDiskCache } from "@/lib/player/disk-cache";
 import type { PlayerBridge } from "@/lib/player/bridge";
 import type { MonitorInfo } from "@/lib/monitors";
-import { usesAndroidMpv, isLinuxDesktop, isMacDesktop, isWindowsDesktop } from "@/lib/platform";
+import { IPADOS_BUILD, usesAndroidMpv, isLinuxDesktop, isMacDesktop, isWindowsDesktop } from "@/lib/platform";
 
 export const SYNC_DRIFT_TOLERANCE_S = 0.6;
 export const SYNC_SUPPRESS_MS = 1400;
@@ -44,7 +44,7 @@ export function embedFlags(
   return {
     mpvEmbedWindowsActive,
     stageBg:
-      (engine === "mpv" && usesAndroidMpv()) || mpvEmbedWindowsActive || macShowing || linuxShowing
+      (engine === "mpv" && (IPADOS_BUILD || usesAndroidMpv())) || mpvEmbedWindowsActive || macShowing || linuxShowing
         ? ""
         : "bg-black",
   };
@@ -91,9 +91,9 @@ export async function pickBridge(
     external?: ExternalMpvOptions | null;
   },
 ): Promise<{ bridge: PlayerBridge; engine: "html5" | "mpv" }> {
-  if (usesAndroidMpv() && want !== "html5") {
+  if (IPADOS_BUILD || (usesAndroidMpv() && want !== "html5")) {
     const { createAndroidMpvBridge } = await import("@/lib/player/android-mpv");
-    return { bridge: createAndroidMpvBridge(mpvOpts), engine: "mpv" };
+    return { bridge: createAndroidMpvBridge({ ...mpvOpts, ipad: IPADOS_BUILD }), engine: "mpv" };
   }
   // Set html5 so Harbor does not use any of the embedded-mpv window handling.
   if (mpvOpts.external)

@@ -26,6 +26,8 @@ mod subtitle_credentials;
 #[path = "../../src/thumb_cache.rs"]
 mod thumb_cache;
 
+mod native;
+
 #[tauri::command]
 fn install_features() -> serde_json::Value {
     serde_json::json!({"plugins":false,"games":false,"music":false,"ebook":true,"manga":true})
@@ -38,11 +40,13 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_deep_link::init())
         .setup(|app| {
+            native::attach(app)?;
             thumb_cache::allow_asset_access(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             install_features,
+            native::play,
             settings_store::settings_read,
             settings_store::settings_write,
             settings_store::user_data_read,

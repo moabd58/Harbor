@@ -6,7 +6,11 @@ config=${CONFIGURATION:-Release}
 [[ "$config" == Release || "$config" == Debug ]] || exit 2
 pnpm run build:ipados
 test -s dist-ipados/index.html
+python3 scripts/ipados/mpv.py
 cd src-tauri/ipados
+mkdir -p build
+security find-certificate -a -p /System/Library/Keychains/SystemRootCertificates.keychain > build/roots.pem
+grep -q "BEGIN CERTIFICATE" build/roots.pem
 assets=Assets.xcassets
 mkdir -p "$assets"/{AppIcon.appiconset,LaunchBackground.colorset,LaunchLogo.imageset}
 cp ../icons/128x128.png "$assets/LaunchLogo.imageset/logo.png"

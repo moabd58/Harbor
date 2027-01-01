@@ -16,7 +16,7 @@ import { generalShaderKey, shaderCompanionOptions } from "@/lib/player/shader-ch
 import type { PlayerSrc } from "@/lib/view";
 import type { Settings } from "@/lib/settings";
 import { setPlaybackClock, setPlaybackStatus } from "@/lib/player/playback-clock";
-import { isLinuxDesktop, isMacDesktop, usesAndroidMpv, isWeb } from "@/lib/platform";
+import { IPADOS_BUILD, isLinuxDesktop, isMacDesktop, usesAndroidMpv, isWeb } from "@/lib/platform";
 import { mpvWindowPolicy } from "@/lib/player/mpv-window-policy";
 import { isLivePlaybackSrc } from "@/lib/player/live-src";
 import { readEmbedRect } from "@/lib/player/embed-rect";
@@ -93,15 +93,16 @@ export function usePlayerBridge(params: {
   }, [linuxHdrRequested, linuxHdrAvailable]);
   const linuxHdrPending = linuxHdrRequested && linuxHdrAvailable === null;
   const {
-    embed: embedActive,
+    embed: configuredEmbed,
     linuxHdrWindow,
     linuxHdrEmbedded,
   } = mpvWindowPolicy(settings, isLinuxDesktop(), linuxHdrAvailable === true);
+  const embedActive = IPADOS_BUILD || configuredEmbed;
   const isLiveLike = isLivePlaybackSrc(src);
   // A running HTML5 bridge owns processor changes, including a return to direct playback.
   const preferred = useMemo(
     () =>
-      usesAndroidMpv()
+      IPADOS_BUILD ? "mpv" : usesAndroidMpv()
         ? androidPlaybackEngine(settings.playerEngine, { url: src.url, isLive: isLiveLike })
         : settings.playerEngine,
     [settings.playerEngine, src.url, isLiveLike],
@@ -180,9 +181,9 @@ export function usePlayerBridge(params: {
   useEffect(() => {
     if (svpOn) void svpEnsureRunning().catch(() => {});
   }, [svpOn]);
-  const externalMpv = externalMpvEnabled(settings);
+  const externalMpv = !IPADOS_BUILD && externalMpvEnabled(settings);
   const chosenEngine =
-    isLiveLike && !src.notWebReady && !usesAndroidMpv() ? "html5" : fallback ? "mpv" : preferred;
+    IPADOS_BUILD ? "mpv" : isLiveLike && !src.notWebReady && !usesAndroidMpv() ? "html5" : fallback ? "mpv" : preferred;
   const hdrKey = [
     usesAndroidMpv() && settings.playerHdrToSdr,
     settings.mpvTweaks?.["inverse-tone-mapping"],

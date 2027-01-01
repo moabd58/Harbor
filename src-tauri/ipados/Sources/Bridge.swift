@@ -1,0 +1,42 @@
+import Foundation
+import WebKit
+
+typealias Payload = [String: Any]
+
+enum NativeError: Error {
+    case invalidRequest, unavailable, playback(Int32)
+}
+
+@_cdecl("harbor_attach")
+func attach(_ pointer: UnsafeMutableRawPointer) {
+    Player.shared.web = Unmanaged<WKWebView>.fromOpaque(pointer).takeUnretainedValue()
+}
+
+@_cdecl("harbor_free")
+func releaseReply(_ pointer: UnsafeMutablePointer<CChar>) {
+    free(pointer)
+}
+
+// Called only by Tauri's blocking pool. Never block WebKit on mpv or Keychain.
+@_cdecl("harbor_request")
+func request(_ pointer: UnsafePointer<CChar>) -> UnsafeMutablePointer<CChar>? {
+    let reply: Payload
+    do {
+        let data = Data(bytes: pointer, count: strlen(pointer))
+        guard let body = try JSONSerialization.jsonObject(with: data) as? Payload else {
+            throw NativeError.invalidRequest
+        }
+        switch body["op"] as? String {
+        case "play":
+            guard let input = body["input"] as? Payload else { throw NativeError.invalidRequest }
+            try Player.shared.perform(input)
+            reply = ["value": true]
+        default:
+            throw NativeError.invalidRequest
+        }
+    } catch {
+        reply = ["error": String(describing: error)]
+    }
+    guard let data = try? JSONSerialization.data(withJSONObject: reply) else { return nil }
+    return strdup(String(decoding: data, as: UTF8.self))
+}

@@ -358,7 +358,11 @@ function Header({
             <button
               type="button"
               className="flex min-h-11 items-center gap-2 text-ink"
-              onClick={() => void invoke("ipad_pick_video").catch(() => emitListToast(t("Could not open the folder picker. Try again."), "error"))}
+              onClick={() =>
+                void invoke("ipad_pick_video").catch(() =>
+                  emitListToast(t("Could not open the folder picker. Try again."), "error"),
+                )
+              }
             >
               <FolderOpen size={18} />
               {t("Local")}

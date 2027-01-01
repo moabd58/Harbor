@@ -1,4 +1,4 @@
-import { usesAndroidMpv } from "@/lib/platform";
+import { IPADOS_BUILD, usesAndroidMpv } from "@/lib/platform";
 import { memo } from "react";
 import { Anime4kIndicator } from "@/components/player/anime4k-indicator";
 import { SvpIndicator } from "@/components/player/svp-indicator";
@@ -102,7 +102,7 @@ export const StageOverlays = memo(function StageOverlays({
   const topVolumeShowing =
     ((showVolumeIndicator || showActionIndicator) && volumeHudPosition === "top") ||
     (showSpeedIndicator && speedHudPosition === "top");
-  const phone = usesAndroidMpv();
+  const phone = IPADOS_BUILD || usesAndroidMpv();
   const primarySubtitleVisible =
     !subAssNative && snap.subtitleTracks.some((track) => track.selected);
   return (

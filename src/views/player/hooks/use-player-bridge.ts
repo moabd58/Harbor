@@ -102,9 +102,11 @@ export function usePlayerBridge(params: {
   // A running HTML5 bridge owns processor changes, including a return to direct playback.
   const preferred = useMemo(
     () =>
-      IPADOS_BUILD ? "mpv" : usesAndroidMpv()
-        ? androidPlaybackEngine(settings.playerEngine, { url: src.url, isLive: isLiveLike })
-        : settings.playerEngine,
+      IPADOS_BUILD
+        ? "mpv"
+        : usesAndroidMpv()
+          ? androidPlaybackEngine(settings.playerEngine, { url: src.url, isLive: isLiveLike })
+          : settings.playerEngine,
     [settings.playerEngine, src.url, isLiveLike],
   );
   const fallback = autoFallbackTried && settings.playerEngine === "auto";
@@ -182,8 +184,13 @@ export function usePlayerBridge(params: {
     if (svpOn) void svpEnsureRunning().catch(() => {});
   }, [svpOn]);
   const externalMpv = !IPADOS_BUILD && externalMpvEnabled(settings);
-  const chosenEngine =
-    IPADOS_BUILD ? "mpv" : isLiveLike && !src.notWebReady && !usesAndroidMpv() ? "html5" : fallback ? "mpv" : preferred;
+  const chosenEngine = IPADOS_BUILD
+    ? "mpv"
+    : isLiveLike && !src.notWebReady && !usesAndroidMpv()
+      ? "html5"
+      : fallback
+        ? "mpv"
+        : preferred;
   const hdrKey = [
     usesAndroidMpv() && settings.playerHdrToSdr,
     settings.mpvTweaks?.["inverse-tone-mapping"],

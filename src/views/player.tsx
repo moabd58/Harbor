@@ -59,7 +59,7 @@ import {
   restartCastServer,
 } from "@/lib/stremio-server";
 import { playbackStartupProfile } from "@/lib/player/startup-profile";
-import { isWeb, isAndroid, isMobilePhoneLayout, isTvBuild } from "@/lib/platform";
+import { IPADOS_BUILD, isWeb, isAndroid, isMobilePhoneLayout, isTvBuild } from "@/lib/platform";
 import { usePauseOnInactive } from "./player/hooks/use-pause-on-inactive";
 import { usePausedMediaKeys } from "./player/hooks/use-paused-media-keys";
 import { spoilerMaskFor } from "@/lib/spoilers";
@@ -366,7 +366,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
   // The TV shell publishes its own focus and cursor visibility. Room chat
   // still follows the player's controls when watching with others.
   const bpOwnsVisibility = tenFoot && isTvBuild() && !inRoom && !docked && !src.pipDocked;
-  const phonePlayer = isAndroid() && isMobilePhoneLayout();
+  const phonePlayer = (IPADOS_BUILD || isAndroid()) && isMobilePhoneLayout();
   const { chromeVisible, wakeChrome, hideChrome, hideForResume, setAnyMenuOpen, cursorStyle } =
     useChromeVisibility({
       external: bpOwnsVisibility,

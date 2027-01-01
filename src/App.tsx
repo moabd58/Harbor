@@ -84,9 +84,11 @@ import {
   isAndroidTvBuild,
   isTvBuild,
   isTvDevice,
+  IPADOS_BUILD,
   isMobilePhoneLayout,
   isRemoteRoute,
 } from "@/lib/platform";
+import { listenForBackSwipe } from "@/lib/ipad-navigation";
 import { usePhoneShell } from "@/hooks/use-phone-shell";
 import { makeSafeTauriUnlisten } from "@/lib/tauri-unlisten";
 import { activeLayout, syncThemeLayout } from "@/lib/theme";
@@ -2011,6 +2013,12 @@ function Shell({ onReady }: { onReady?: () => void }) {
   const peopleTop = topKind === "people";
 
   const [immersive, setImmersive] = useState(false);
+  useEffect(() => {
+    if (!IPADOS_BUILD || player || bigPicture || immersive) return;
+    return listenForBackSwipe(() => {
+      if (!closeTopBackLayer(leavePage)) leavePage();
+    });
+  }, [player, bigPicture, immersive, leavePage]);
   useEffect(() => {
     const onImm = (e: Event) => setImmersive((e as CustomEvent<boolean>).detail === true);
     window.addEventListener("harbor:immersive", onImm);

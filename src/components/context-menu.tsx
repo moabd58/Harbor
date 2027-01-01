@@ -369,11 +369,14 @@ export function ContextMenu() {
 
   const shareLink = (type: string, id: string) => {
     const link = shareDeepLink(type, id);
-    const copy = () => copyText(link).then((ok) => {
-      if (ok) emitListToast(t("Link copied"));
-    });
+    const copy = () =>
+      copyText(link).then((ok) => {
+        if (ok) emitListToast(t("Link copied"));
+      });
     if (IPADOS_BUILD) {
-      void import("@tauri-apps/api/core").then(({invoke}) => invoke("ipad_share", {link})).catch(copy);
+      void import("@tauri-apps/api/core")
+        .then(({ invoke }) => invoke("ipad_share", { link }))
+        .catch(copy);
     } else void copy();
     close();
   };

@@ -114,7 +114,8 @@ export default defineConfig(({ mode }) => {
         name: "harbor-ipados-entry",
         transformIndexHtml: {
           order: "pre",
-          handler: (html: string) => html.replace('src="/src/main.tsx"', 'src="/src/main-ipados.ts"'),
+          handler: (html: string) =>
+            html.replace('src="/src/main.tsx"', 'src="/src/main-ipados.ts"'),
         },
       },
       phone && {
@@ -166,50 +167,50 @@ export default defineConfig(({ mode }) => {
     ...(mode === "ipados"
       ? { build: { target: "safari17", outDir: "dist-ipados" } }
       : android || webTv
-      ? {
-          build: {
-            ...(webTv
-              ? { outDir: "dist-" + mode + "/app", modulePreload: false, cssCodeSplit: false }
-              : tvExport
-                ? { cssCodeSplit: false }
-                : {}),
-            target: "chrome87",
-            // Sharing the standalone TV entry with the lazy Big Picture chunk
-            // can execute main-tv.tsx and mount a second React root on mode switch.
-            rollupOptions: {
+        ? {
+            build: {
               ...(webTv
-                ? {
-                    output: {
-                      format: "system" as const,
-                      // SystemJS otherwise discovers Yoga, its data view and the
-                      // observer shim in series after the first TV layout. Bundle
-                      // the main-thread engine while leaving worker code lazy.
-                      onlyExplicitManualChunks: true,
-                      manualChunks(id: string) {
-                        if (
-                          id.endsWith("/src/lib/scene/lightning-flexbox.ts") ||
-                          (/@plextv\/react-lightning(?:-plugin-flexbox)?\/dist\//.test(id) &&
-                            !id.includes("Worker"))
-                        )
-                          return "lightning-flexbox";
+                ? { outDir: "dist-" + mode + "/app", modulePreload: false, cssCodeSplit: false }
+                : tvExport
+                  ? { cssCodeSplit: false }
+                  : {}),
+              target: "chrome87",
+              // Sharing the standalone TV entry with the lazy Big Picture chunk
+              // can execute main-tv.tsx and mount a second React root on mode switch.
+              rollupOptions: {
+                ...(webTv
+                  ? {
+                      output: {
+                        format: "system" as const,
+                        // SystemJS otherwise discovers Yoga, its data view and the
+                        // observer shim in series after the first TV layout. Bundle
+                        // the main-thread engine while leaving worker code lazy.
+                        onlyExplicitManualChunks: true,
+                        manualChunks(id: string) {
+                          if (
+                            id.endsWith("/src/lib/scene/lightning-flexbox.ts") ||
+                            (/@plextv\/react-lightning(?:-plugin-flexbox)?\/dist\//.test(id) &&
+                              !id.includes("Worker"))
+                          )
+                            return "lightning-flexbox";
+                        },
                       },
-                    },
-                  }
-                : {}),
-              input:
-                phone || webTv
-                  ? { main: "index.html" }
-                  : { tv: "index-tv.html", main: "index.html" },
+                    }
+                  : {}),
+                input:
+                  phone || webTv
+                    ? { main: "index.html" }
+                    : { tv: "index-tv.html", main: "index.html" },
+              },
             },
-          },
-        }
-      : {
-          build: {
-            rollupOptions: {
-              input: { main: "index.html", retro: "retro-player.html", tray: "tray.html" },
+          }
+        : {
+            build: {
+              rollupOptions: {
+                input: { main: "index.html", retro: "retro-player.html", tray: "tray.html" },
+              },
             },
-          },
-        }),
+          }),
     server: {
       host: phone ? "127.0.0.1" : devHost || "127.0.0.1",
       port: phone ? 1426 : 1420,

@@ -4,7 +4,13 @@ import { createExternalMpvBridge, type ExternalMpvOptions } from "@/lib/player/e
 import type { MpvDiskCache } from "@/lib/player/disk-cache";
 import type { PlayerBridge } from "@/lib/player/bridge";
 import type { MonitorInfo } from "@/lib/monitors";
-import { IPADOS_BUILD, usesAndroidMpv, isLinuxDesktop, isMacDesktop, isWindowsDesktop } from "@/lib/platform";
+import {
+  IPADOS_BUILD,
+  usesAndroidMpv,
+  isLinuxDesktop,
+  isMacDesktop,
+  isWindowsDesktop,
+} from "@/lib/platform";
 
 export const SYNC_DRIFT_TOLERANCE_S = 0.6;
 export const SYNC_SUPPRESS_MS = 1400;
@@ -44,7 +50,10 @@ export function embedFlags(
   return {
     mpvEmbedWindowsActive,
     stageBg:
-      (engine === "mpv" && (IPADOS_BUILD || usesAndroidMpv())) || mpvEmbedWindowsActive || macShowing || linuxShowing
+      (engine === "mpv" && (IPADOS_BUILD || usesAndroidMpv())) ||
+      mpvEmbedWindowsActive ||
+      macShowing ||
+      linuxShowing
         ? ""
         : "bg-black",
   };

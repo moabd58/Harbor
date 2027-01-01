@@ -1,4 +1,4 @@
-import { isAndroid } from "@/lib/platform";
+import { IPADOS_BUILD, isAndroid } from "@/lib/platform";
 import { ArrowLeft } from "lucide-react";
 import { WindowControlButton as Control, WindowControlGlyph } from "./window-control-button";
 import { Search } from "@/components/icons/search-icon";
@@ -171,9 +171,11 @@ export function Topbar({ connecting = false }: { connecting?: boolean } = {}) {
   const searchWidth = canGoBack
     ? "w-[14rem] sm:w-[18rem] lg:w-[22rem] xl:w-[28rem]"
     : "w-[14rem] sm:w-[20rem] lg:w-[24rem] xl:w-[28rem] hover:w-[18rem] sm:hover:w-[24rem] lg:hover:w-[28rem] xl:hover:w-[34rem] focus-within:w-[18rem] sm:focus-within:w-[24rem] lg:focus-within:w-[28rem] xl:focus-within:w-[34rem]";
-  const dragProps = IS_TAURI && !fullscreen ? { "data-tauri-drag-region": true } : {};
+  const dragProps =
+    IS_TAURI && !IPADOS_BUILD && !fullscreen ? { "data-tauri-drag-region": true } : {};
   const hybridBar =
     IS_TAURI &&
+    !IPADOS_BUILD &&
     !isAndroid() &&
     !settings.useNativeTitleBar &&
     settings.hybridTitleBar &&
@@ -258,26 +260,30 @@ export function Topbar({ connecting = false }: { connecting?: boolean } = {}) {
               {!onLiveRoot && !kid && <TogetherButton />}
             </div>
           )}
-          {IS_TAURI && !isAndroid() && !settings.useNativeTitleBar && !settings.hybridTitleBar && (
-            <div className="ms-1 flex shrink-0 items-center gap-2">
-              <Control label={t("chrome.minimize")} onClick={minimize}>
-                <WindowControlGlyph kind="minimize" />
-              </Control>
-              <Control
-                label={maxed ? t("chrome.restore") : t("chrome.maximize")}
-                onClick={() => void toggleMaximize()}
-              >
-                <WindowControlGlyph kind="maximize" maximized={maxed} />
-              </Control>
-              <Control
-                label={t("common.close")}
-                onClick={kid ? () => setCloseConfirm(true) : close}
-                danger
-              >
-                <WindowControlGlyph kind="close" />
-              </Control>
-            </div>
-          )}
+          {IS_TAURI &&
+            !IPADOS_BUILD &&
+            !isAndroid() &&
+            !settings.useNativeTitleBar &&
+            !settings.hybridTitleBar && (
+              <div className="ms-1 flex shrink-0 items-center gap-2">
+                <Control label={t("chrome.minimize")} onClick={minimize}>
+                  <WindowControlGlyph kind="minimize" />
+                </Control>
+                <Control
+                  label={maxed ? t("chrome.restore") : t("chrome.maximize")}
+                  onClick={() => void toggleMaximize()}
+                >
+                  <WindowControlGlyph kind="maximize" maximized={maxed} />
+                </Control>
+                <Control
+                  label={t("common.close")}
+                  onClick={kid ? () => setCloseConfirm(true) : close}
+                  danger
+                >
+                  <WindowControlGlyph kind="close" />
+                </Control>
+              </div>
+            )}
         </div>
       </div>
       {closeConfirm && (

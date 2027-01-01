@@ -1,0 +1,40 @@
+/* Compact shell supplies its own insets. Leave video edge-to-edge. */
+html[data-os="ios"]:not([data-harbor-phone-layout]) [data-harbor-shell] {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+
+html[data-os="ios"]:not([data-harbor-phone-layout]) [data-cleannav] {
+  top: env(safe-area-inset-top);
+}
+
+html[data-os="ios"]
+  :is([data-harbor-sidebar], [data-harbor-topbar-actions], [data-library-heading])
+  :is(button, a) {
+  min-block-size: 44px;
+  min-inline-size: 44px;
+}
+
+html[data-os="ios"] :is(button, a, [role="button"]) {
+  touch-action: manipulation;
+}
+
+html[data-os="ios"] :focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+html[data-os="ios"] :is(input, textarea, select) {
+  font-size: max(16px, 1em);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-os="ios"] *,
+  html[data-os="ios"] *::before,
+  html[data-os="ios"] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

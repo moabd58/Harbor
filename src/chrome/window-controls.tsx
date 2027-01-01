@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { close, minimize, toggleMaximize, useMaximized } from "@/lib/window";
 import { useSettings } from "@/lib/settings";
-import { isAndroid } from "@/lib/platform";
+import { IPADOS_BUILD, isAndroid } from "@/lib/platform";
 import { useT } from "@/lib/i18n";
 
 const IS_TAURI = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -10,7 +10,13 @@ export function WindowControls() {
   const { settings } = useSettings();
   const maxed = useMaximized();
   const t = useT();
-  if (!IS_TAURI || isAndroid() || settings.useNativeTitleBar || settings.hybridTitleBar)
+  if (
+    !IS_TAURI ||
+    IPADOS_BUILD ||
+    isAndroid() ||
+    settings.useNativeTitleBar ||
+    settings.hybridTitleBar
+  )
     return null;
   return (
     <div data-tauri-drag-region="false" className="flex items-center gap-2">

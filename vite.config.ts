@@ -117,7 +117,10 @@ export default defineConfig(({ mode }) => {
           handler: (html: string) =>
             html
               // No WebKit media fallback, including embedded video frames.
-              .replace("<head>", `<head><meta http-equiv="Content-Security-Policy" content="media-src 'none'; object-src 'none'; frame-src 'none'">`)
+              .replace(
+                "<head>",
+                `<head><meta http-equiv="Content-Security-Policy" content="media-src 'none'; object-src 'none'; frame-src 'none'">`,
+              )
               .replace('src="/src/main.tsx"', 'src="/src/main-ipados.ts"'),
         },
       },

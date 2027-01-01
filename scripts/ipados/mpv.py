@@ -10,6 +10,7 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 LOCK = HERE / "mpv.lock.json"
+RESIZE = HERE / "mpv-resize.patch"
 PINS = json.loads(LOCK.read_text())
 NATIVE = HERE.parents[1] / "src-tauri/ipados/native"
 LOCAL = {"Libmpv", "Libavcodec", "Libavdevice", "Libavfilter", "Libavformat",
@@ -43,7 +44,11 @@ def prepare(driver):
         checkout(path, "mpv-player/mpv" if name == "libmpv" else "FFmpeg/FFmpeg", commit)
         # The driver skips both clone and patch when a checkout already exists.
         for patch in sorted((driver / "Sources/BuildScripts/patch" / name).glob("*.patch")):
+            if patch.name == "0004-default-tls-verify-off.patch":
+                continue
             run("git", "apply", patch, cwd=path)
+        if name == "libmpv":
+            run("git", "apply", RESIZE, cwd=path)
     for name, (version, sha, url) in PINS["dependencies"].items():
         path = dist / f"{name}-{version}"
         path.mkdir()
@@ -124,7 +129,7 @@ def verify(directory):
 
 
 def build():
-    key = digest(LOCK) + digest(Path(__file__)) + subprocess.check_output(
+    key = digest(LOCK) + digest(RESIZE) + digest(Path(__file__)) + subprocess.check_output(
         ["xcodebuild", "-version"], text=True)
     marker = NATIVE / "build-id"
     if marker.exists() and marker.read_text() == key:
@@ -145,6 +150,7 @@ def build():
         notices = package / "Licenses"
         notices.mkdir()
         shutil.copy(LOCK, notices)
+        shutil.copy(RESIZE, notices)
         shutil.copy(driver / "LICENSE", notices / "MPVKit-LGPL.txt")
         for name, (version, _) in PINS["sources"].items():
             for doc in (driver / "dist" / f"{name}-{version}").iterdir():

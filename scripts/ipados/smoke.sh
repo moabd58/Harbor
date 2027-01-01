@@ -24,11 +24,15 @@ container=$(xcrun simctl get_app_container "$device" "$bundle" data)
 test -d "$container/tmp"
 marker="$container/tmp/harbor-ready"
 rm -f "$marker"
-xcrun simctl launch --terminate-running-process "$device" "$bundle"
+ffmpeg -hide_banner -loglevel error -y -f lavfi -i color=c=blue:s=160x96:r=24:d=2 \
+  -an -c:v mpeg4 -q:v 3 -pix_fmt yuv420p "$container/tmp/harbor-probe.mp4"
+SIMCTL_CHILD_HARBOR_DECODE_PROBE=1 xcrun simctl launch --terminate-running-process "$device" "$bundle"
 for ((i=0; i<75; i++)); do
   if test -s "$marker"; then
-    echo "React root appeared. libmpv client API version $(cat "$marker")"
+    cat "$marker"
+    echo
     xcrun simctl terminate "$device" "$bundle"
+    grep -q "^Ready\." "$marker"
     exit 0
   fi
   sleep 1

@@ -5,13 +5,20 @@ import UIKit
 import WebKit
 
 private final class Surface: UIView {
+    var resized: ((Int, Int) -> Void)?
+    private var lastSize = CGSize.zero
     override class var layerClass: AnyClass { CAMetalLayer.self }
     override func layoutSubviews() {
         super.layoutSubviews()
         guard let metal = layer as? CAMetalLayer, !bounds.isEmpty else { return }
         let scale = window?.screen.scale ?? contentScaleFactor
         metal.contentsScale = scale
-        metal.drawableSize = CGSize(width: bounds.width * scale, height: bounds.height * scale)
+        let size = CGSize(width: (bounds.width * scale).rounded(),
+                          height: (bounds.height * scale).rounded())
+        guard size != lastSize, size.width > 0, size.height > 0 else { return }
+        lastSize = size
+        metal.drawableSize = size
+        resized?(Int(size.width), Int(size.height))
     }
 }
 
@@ -117,12 +124,20 @@ final class Player {
     }
 
     private func open(_ url: String, _ input: Payload) throws {
+        let active = session
         let view: Surface = try DispatchQueue.main.sync {
             guard let web = self.web, let parent = web.superview else { throw NativeError.unavailable }
             web.isOpaque = false
             web.backgroundColor = .clear
             web.scrollView.backgroundColor = .clear
             let view = Surface(frame: web.frame)
+            view.resized = { [weak self] width, height in
+                self?.queue.async {
+                    guard let self = self, self.session == active, self.handle != nil else { return }
+                    // Ask gpu-next to reread the layer and resize its swapchain.
+                    try? self.set("metal-surface-size", "\(width)x\(height)")
+                }
+            }
             view.isUserInteractionEnabled = false
             view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
             parent.insertSubview(view, belowSubview: web)

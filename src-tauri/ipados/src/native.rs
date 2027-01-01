@@ -96,26 +96,36 @@ pub unsafe extern "C" fn harbor_open_file(raw: *const c_char) {
     }
 }
 
-// The simulator smoke test waits for the local React root to be visible, then
-// checks the linked client API in the installed process. Never write on device.
 #[tauri::command]
-pub fn ipad_ready() -> Result<(), String> {
+pub async fn ipad_ready() -> Result<(), String> {
     #[cfg(target_abi = "sim")]
-    {
-        extern "C" {
-            fn mpv_client_api_version() -> std::ffi::c_ulong;
-        }
-        let version = unsafe { mpv_client_api_version() };
-        if version == 0 {
-            return Err("Missing mpv client API".into());
-        }
-        std::fs::write(
-            std::env::temp_dir().join("harbor-ready"),
-            version.to_string(),
-        )
-        .map_err(|e| e.to_string())?;
+    if std::env::var_os("HARBOR_DECODE_PROBE").is_some() {
+        tauri::async_runtime::spawn_blocking(run_probe)
+            .await
+            .map_err(|e| e.to_string())??;
     }
     Ok(())
+}
+
+#[cfg(target_abi = "sim")]
+fn run_probe() -> Result<(), String> {
+    extern "C" {
+        fn harbor_decode_probe(path: *const c_char) -> i32;
+        fn mpv_client_api_version() -> std::ffi::c_ulong;
+    }
+    let dir = std::env::temp_dir();
+    let clip = dir.join("harbor-probe.mp4");
+    let path = CString::new(clip.as_os_str().as_encoded_bytes()).map_err(|e| e.to_string())?;
+    let version = unsafe { mpv_client_api_version() };
+    let result = unsafe { harbor_decode_probe(path.as_ptr()) };
+    let status = if version > 0 && result == 0 {
+        format!("Ready. libmpv client API {version} decoded 160x96 MPEG-4")
+    } else {
+        format!("Decode probe failed with status {result}, API {version}")
+    };
+    let pending = dir.join("harbor-result");
+    std::fs::write(&pending, status).map_err(|e| e.to_string())?;
+    std::fs::rename(pending, dir.join("harbor-ready")).map_err(|e| e.to_string())
 }
 
 #[tauri::command]

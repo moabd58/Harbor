@@ -1,3 +1,4 @@
+import { randomUuid } from "../uuid";
 import { audioFilters } from "./mpv-tuning";
 import type { MpvDiskCache } from "./disk-cache";
 import { SubtitleSelectionCoordinator } from "./subtitle-selection";
@@ -125,7 +126,7 @@ export function createAndroidMpvBridge(
           : src;
       revision++;
       selected = false;
-      const id = (session = crypto.randomUUID());
+      const id = (session = randomUuid());
       publish({
         ...initialPlayerSnapshot(),
         audioNormalize: normalize,

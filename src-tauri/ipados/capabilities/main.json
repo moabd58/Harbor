@@ -2,7 +2,12 @@
   "identifier": "ipad",
   "windows": ["main"],
   "permissions": [
-    "core:default", "os:default", "deep-link:default",
-    {"identifier":"opener:allow-open-url","allow":[{"url":"https://*"},{"url":"https://*/**"},{"url":"mailto:*"}]}
+    "core:default",
+    "os:default",
+    "deep-link:default",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [{ "url": "https://*" }, { "url": "https://*/**" }, { "url": "mailto:*" }]
+    }
   ]
 }

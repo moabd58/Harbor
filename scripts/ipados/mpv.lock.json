@@ -1,14 +1,8 @@
 {
   "driver": "bd682fe7b51154c8e3f1c6d6ccbcbdc58a8c107d",
   "sources": {
-    "libmpv": [
-      "v0.42.0",
-      "b0841e8c4d156b8403dc1876c4cbd9011eb583f3"
-    ],
-    "FFmpeg": [
-      "n9.1",
-      "74e4393595cf2b5857f0da925c4e0dd74ea306e5"
-    ]
+    "libmpv": ["v0.42.0", "b0841e8c4d156b8403dc1876c4cbd9011eb583f3"],
+    "FFmpeg": ["n9.1", "74e4393595cf2b5857f0da925c4e0dd74ea306e5"]
   },
   "dependencies": {
     "openssl": [

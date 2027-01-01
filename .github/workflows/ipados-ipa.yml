@@ -60,7 +60,7 @@ jobs:
           path: |
             src-tauri/ipados/native
             ~/Library/Caches/org.swift.swiftpm
-          key: mpv-ios17-arm64-sim-device-${{ steps.sdk.outputs.key }}-${{ hashFiles('scripts/ipados/mpv.*', 'scripts/ipados/build.sh', 'src-tauri/ipados/project.yml') }}
+          key: mpv-ios17-arm64-sim-device-${{ steps.sdk.outputs.key }}-${{ hashFiles('scripts/ipados/mpv*', 'scripts/ipados/build.sh', 'src-tauri/ipados/project.yml') }}
       - name: Build ARM64 applications
         run: scripts/ipados/build.sh iphonesimulator iphoneos
       - name: Verify simulator and package unsigned device binary
@@ -68,6 +68,7 @@ jobs:
         run: |
           python3 scripts/ipados/verify.py src-tauri/ipados/build/iphonesimulator/Products/Harbor.app IOSSIMULATOR
           scripts/ipados/package.sh
+          command -v ffmpeg >/dev/null || brew install ffmpeg
           scripts/ipados/smoke.sh | tee -a src-tauri/ipados/build/verification.txt
       - uses: actions/upload-artifact@v7
         with:

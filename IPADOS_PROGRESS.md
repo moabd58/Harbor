@@ -1,0 +1,21 @@
+# Harbor iPadOS implementation log
+
+## Phase 1 — audit and gates
+
+Clean shallow clone of HarborCommunity/Harbor beta-branch 7d7658c703ae46bff26648a76d30df37cb8a600c. Ran `git switch -c feature/ipados`. No previous progress file. Only beta-branch and main advertised. No matching iOS port found in branch, PR search or tree beyond icons. Read root, src, player, tests, src-tauri and harbor-core AGENTS. Upstream remains MIT.
+
+Linux x86_64, two CPUs, 8 GiB, Node 24.22.3, installed pnpm 11.9.0 and Rust 1.101.0 with Apple ARM64 targets. No Apple SDK, Swift or Xcode. GitHub reports pull only. Authorized `gh repo fork HarborCommunity/Harbor --clone=false --remote=false` returned HTTP 403 Resource not accessible by integration. moabd58/Harbor unavailable. No Actions run or IPA yet. Resume by checking fork permissions before push.
+
+- `pnpm install --frozen-lockfile` passed (TS 5.8.3, Vite 7.3.2). Initial `pnpm run typecheck` hit Node heap limit, retried with NODE_OPTIONS=--max-old-space-size=6144.
+- `cargo test --locked --manifest-path harbor-core/Cargo.toml --all-targets` passed 75.
+- Desktop, phone, Android TV and web TV use Vite with distinct entry transforms. iPad should boot main directly, avoid the JNI readiness handshake, and reuse the size-aware tablet shell and mobile mpv session protocol. Desktop crate unconditionally pulls process, gamepad, Discord, cast and other platform libraries. Use an independent Tauri staticlib like the existing separate module crates, sharing Rust source files, core ranking, safe fetch, thumbnail cache and storage. No desktop binaries. Reuse the existing iOS icons.
+
+## Acceptance sequence
+
+1. Audit and baseline above.
+2. Local production bundle, Tauri staticlib, iPad family, 17.0 XcodeGen target. Require launch on simulator.
+3. Device and simulator compilation, IPA structure and Apple platform checks. Require actual Actions upload.
+4. Pin MPVKit, mpv and FFmpeg, link both slices, require mpv symbols and real playback with tracks.
+5. Validate storage, Files, sharing, history, callbacks and playback lifecycle on iPad.
+6. Test responsive controls, split view, landscape, keyboard, RTL and VoiceOver.
+7. Regression checks and final CI with checksum. Record run link, artifact size and device matrix before calling complete.

@@ -1,6 +1,11 @@
 diff --git a/Sources/BuildScripts/XCFrameworkBuild/base.swift b/Sources/BuildScripts/XCFrameworkBuild/base.swift
 --- a/Sources/BuildScripts/XCFrameworkBuild/base.swift
 +++ b/Sources/BuildScripts/XCFrameworkBuild/base.swift
+@@ -93,3 +93,3 @@
+ class BaseBuild {
+-    static let defaultPath = "/Library/Frameworks/Python.framework/Versions/Current/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
++    static let defaultPath = ProcessInfo.processInfo.environment["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin"
+     static var platforms = PlatformType.allCases
 @@ -153,4 +153,3 @@
      func afterBuild() throws {
          try verifyMinVersions()
@@ -11,6 +16,11 @@ diff --git a/Sources/BuildScripts/XCFrameworkBuild/base.swift b/Sources/BuildScr
 -            try! Utility.launch(path: "wget", arguments: ["-O", outputFileName, library.url], currentDirectoryURL: directoryURL)
 -            try! Utility.launch(path: "/usr/bin/unzip", arguments: ["-o",outputFileName], currentDirectoryURL: directoryURL)
 +            fatalError("Missing verified dependency: \(outputFile.path)")
+         }
+@@ -1336,3 +1334,4 @@
++        environment["DEVELOPER_DIR"] = ProcessInfo.processInfo.environment["DEVELOPER_DIR"]
+         if !environment.keys.contains("PATH") {
+             environment["PATH"] = BaseBuild.defaultPath
          }
 diff --git a/Sources/BuildScripts/XCFrameworkBuild/main.swift b/Sources/BuildScripts/XCFrameworkBuild/main.swift
 --- a/Sources/BuildScripts/XCFrameworkBuild/main.swift
@@ -25,3 +35,12 @@ diff --git a/Sources/BuildScripts/XCFrameworkBuild/main.swift b/Sources/BuildScr
      try BuildUchardet().buildALL()
 -    try BuildLuaJIT().buildALL()
      try BuildMPV().buildALL()
+@@ -458,7 +455,2 @@
+-        if Utility.shell("which nasm") == nil {
+-            Utility.shell("brew install nasm")
+-        }
+-        if Utility.shell("which sdl2-config") == nil {
+-            Utility.shell("brew install sdl2")
+-        }
++        // iOS has no ffplay target and the Intel simulator disables x86 assembly.
+         // FFmpeg n9.0+ compiles Vulkan shaders at build time via glslc (spirv_compiler).

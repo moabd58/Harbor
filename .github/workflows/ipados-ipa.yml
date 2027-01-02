@@ -43,7 +43,8 @@ jobs:
           xcodebuild -version
           xcodebuild -showsdks
           echo "key=$(uname -m)-$(xcodebuild -version | tail -1 | tr -d ' ')-$(xcrun --sdk iphoneos --show-sdk-version)-$(xcrun --sdk iphonesimulator --show-sdk-version)" >> "$GITHUB_OUTPUT"
-          brew install xcodegen autoconf automake libtool ninja rename meson nasm sdl2 glslang pkgconf wget
+      - name: Install verified host build tools
+        run: scripts/ipados/host-tools.sh
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
@@ -70,7 +71,7 @@ jobs:
         id: native
         with:
           path: src-tauri/ipados/native
-          key: mpv-ios17-arm64-sim-device-${{ steps.sdk.outputs.key }}-${{ hashFiles('scripts/ipados/mpv*', 'scripts/ipados/build.sh', 'src-tauri/ipados/project.yml') }}
+          key: mpv-ios17-arm64-sim-device-${{ steps.sdk.outputs.key }}-${{ hashFiles('scripts/ipados/mpv*', 'scripts/ipados/host-tools.sh', 'scripts/ipados/build.sh', 'src-tauri/ipados/project.yml') }}
       - name: Cross-compile and verify libmpv and FFmpeg
         run: python3 scripts/ipados/mpv.py
       - uses: actions/cache/save@v6
@@ -91,7 +92,6 @@ jobs:
         run: |
           python3 scripts/ipados/verify.py src-tauri/ipados/build/iphonesimulator/Products/Harbor.app IOSSIMULATOR
           scripts/ipados/package.sh
-          command -v ffmpeg >/dev/null || brew install ffmpeg
           scripts/ipados/smoke.sh | tee -a src-tauri/ipados/build/verification.txt
       - uses: actions/upload-artifact@v7
         with:

@@ -13,7 +13,7 @@ export DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer
 xcodebuild -version
 xcodebuild -showsdks
 xcrun simctl list devices available
-brew install ffmpeg xcodegen autoconf automake libtool ninja rename meson nasm sdl2 glslang pkgconf wget
+brew install ffmpeg xcodegen ninja meson glslang pkgconf wget
 rustup toolchain install 1.101.0 --profile minimal --target aarch64-apple-ios,aarch64-apple-ios-sim
 export RUSTUP_TOOLCHAIN=1.101.0
 export NODE_OPTIONS=--max-old-space-size=8192

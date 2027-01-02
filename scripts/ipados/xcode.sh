@@ -48,4 +48,5 @@ for sdk in "${@:-iphoneos}"; do
     CODE_SIGN_IDENTITY="" PRODUCT_BUNDLE_IDENTIFIER="${BUNDLE_ID:-app.harbor.ipados}" \
     DEVELOPMENT_TEAM="${APPLE_TEAM:-}" CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER:-1}" build
   test -x "$out/Products/Harbor.app/Harbor"
+  python3 ../../scripts/ipados/clean_frameworks.py "$out/Products/Harbor.app" native/Package.swift
 done

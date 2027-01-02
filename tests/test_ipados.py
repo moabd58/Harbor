@@ -85,6 +85,36 @@ class IPADVerification(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, reason):
                 verify.verify(self.app, "IOS", self.root)
 
+    def test_static_framework_metadata_cleanup(self):
+        from scripts.ipados import clean_frameworks
+
+        frameworks = self.app / "Frameworks"
+        wrapper = frameworks / "Libswresample.framework"
+        wrapper.mkdir(parents=True)
+        (wrapper / "Info.plist").write_bytes(plistlib.dumps({
+            "CFBundlePackageType": "FMWK", "CFBundleExecutable": "Libswresample"
+        }))
+        clean_frameworks.clean(self.app, {"Libswresample"})
+        self.assertFalse(frameworks.exists())
+
+    def test_framework_cleanup_rejects_binaries_unknown_names_resources_and_symlinks(self):
+        from scripts.ipados import clean_frameworks
+
+        framework = self.app / "Frameworks" / "Libmpv.framework"
+        framework.mkdir(parents=True)
+        with self.assertRaises(ValueError):
+            clean_frameworks.clean(self.app, {"Libavcodec"})
+        for name in ("Libmpv", "resource.txt", "Info.plist"):
+            item = framework / name
+            if name == "Info.plist":
+                item.symlink_to(self.app / "Harbor")
+            else:
+                item.write_bytes(b"keep")
+            with self.assertRaises(ValueError):
+                clean_frameworks.clean(self.app, {"Libmpv"})
+            self.assertTrue(item.exists())
+            item.unlink()
+
     def test_arm64_macos_and_simulator_fail(self):
         for self.platform in ("MACOS", "IOSSIMULATOR"):
             self.rejects("Mach-O platform")

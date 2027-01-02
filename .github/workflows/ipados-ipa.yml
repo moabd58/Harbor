@@ -82,13 +82,14 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm run typecheck
-      - uses: actions/cache@v6
+      - uses: actions/cache/restore@v6
+        id: cargo
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
             src-tauri/ipados/target
-          key: rust-1.101.0-arm64-${{ steps.sdk.outputs.key }}-${{ hashFiles('src-tauri/ipados/Cargo.*', 'harbor-core/Cargo.toml', 'scripts/ipados/**') }}
+          key: rust-1.101.0-arm64-${{ steps.sdk.outputs.key }}-${{ hashFiles('src-tauri/ipados/Cargo.*', 'harbor-core/Cargo.toml', 'scripts/ipados/xcode.sh', 'src-tauri/ipados/build.rs', 'src-tauri/ipados/tauri.conf.json') }}
       - name: Bundle the local React application
         run: pnpm run build:ipados
       - uses: actions/cache@v6
@@ -99,12 +100,22 @@ jobs:
         run: scripts/ipados/xcode.sh iphoneos
       - name: Build native simulator application
         run: scripts/ipados/xcode.sh iphonesimulator
+      - uses: actions/cache/save@v6
+        if: steps.cargo.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/ipados/target
+          key: ${{ steps.cargo.outputs.cache-primary-key }}
       - name: Verify simulator and package unsigned device binary
         shell: bash
         run: |
           python3 scripts/ipados/verify.py src-tauri/ipados/build/iphonesimulator/Products/Harbor.app IOSSIMULATOR
           scripts/ipados/package.sh
-          scripts/ipados/smoke.sh | tee -a src-tauri/ipados/build/verification.txt
+      - name: Launch Harbor and decode MPEG-4 in the simulator
+        shell: bash
+        run: scripts/ipados/smoke.sh | tee -a src-tauri/ipados/build/verification.txt
       - uses: actions/upload-artifact@v7
         with:
           name: Harbor-iPadOS-unsigned.ipa

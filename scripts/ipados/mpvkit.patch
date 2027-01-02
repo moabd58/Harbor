@@ -1,0 +1,27 @@
+diff --git a/Sources/BuildScripts/XCFrameworkBuild/base.swift b/Sources/BuildScripts/XCFrameworkBuild/base.swift
+--- a/Sources/BuildScripts/XCFrameworkBuild/base.swift
++++ b/Sources/BuildScripts/XCFrameworkBuild/base.swift
+@@ -153,4 +153,3 @@
+     func afterBuild() throws {
+         try verifyMinVersions()
+-        try generatePackageManagerFile()
+     }
+@@ -973,4 +972,3 @@
+         if !FileManager.default.fileExists(atPath: outputFile.path) {
+-            try! Utility.launch(path: "wget", arguments: ["-O", outputFileName, library.url], currentDirectoryURL: directoryURL)
+-            try! Utility.launch(path: "/usr/bin/unzip", arguments: ["-o",outputFileName], currentDirectoryURL: directoryURL)
++            fatalError("Missing verified dependency: \(outputFile.path)")
+         }
+diff --git a/Sources/BuildScripts/XCFrameworkBuild/main.swift b/Sources/BuildScripts/XCFrameworkBuild/main.swift
+--- a/Sources/BuildScripts/XCFrameworkBuild/main.swift
++++ b/Sources/BuildScripts/XCFrameworkBuild/main.swift
+@@ -20,4 +20,2 @@
+-    // libsmbclient
+-    try BuildSmbclient().buildALL()
+-
++    // The non-GPL target uses no Samba stack.
+     // libbluray
+@@ -37,3 +35,2 @@
+     try BuildUchardet().buildALL()
+-    try BuildLuaJIT().buildALL()
+     try BuildMPV().buildALL()

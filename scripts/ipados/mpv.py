@@ -11,6 +11,7 @@ import tempfile
 HERE = Path(__file__).resolve().parent
 LOCK = HERE / "mpv.lock.json"
 RESIZE = HERE / "mpv-resize.patch"
+DRIVER_PATCH = HERE / "mpvkit.patch"
 PINS = json.loads(LOCK.read_text())
 NATIVE = HERE.parents[1] / "src-tauri/ipados/native"
 LOCAL = {"Libmpv", "Libavcodec", "Libavdevice", "Libavfilter", "Libavformat",
@@ -37,6 +38,11 @@ def digest(path):
 
 
 def prepare(driver):
+    # Use only pre-verified support archives. The pinned release manifest
+    # already has the SwiftPM checksums, so omit the driver's release updater.
+    run("git", "apply", DRIVER_PATCH, cwd=driver)
+    run("swift", "build", "--build-path", "./.build", "--package-path",
+        "Sources/BuildScripts", cwd=driver)
     dist = driver / "dist"
     dist.mkdir()
     for name, (tag, commit) in PINS["sources"].items():
@@ -57,19 +63,6 @@ def prepare(driver):
         if digest(archive) != sha:
             raise ValueError(f"Bad checksum: {url}")
         run("unzip", "-q", archive, "-d", path)
-    scripts = driver / "Sources/BuildScripts/XCFrameworkBuild"
-    main = scripts / "main.swift"
-    # Neither the macOS JIT nor the GPL-only Samba stack belongs in this build.
-    text = main.read_text()
-    for lib in ("Smbclient", "LuaJIT"):
-        text = text.replace(f"try Build{lib}().buildALL()", "")
-    main.write_text(text)
-    base = scripts / "base.swift"
-    # Fail closed if a version/path changes instead of using unverified downloads.
-    text = base.read_text()
-    start = text.index('            try! Utility.launch(path: "wget"')
-    end = text.index("\n        }", start)
-    base.write_text(text[:start] + '            fatalError("Missing verified dependency")' + text[end:])
 
 
 def manifest(text):
@@ -129,7 +122,8 @@ def verify(directory):
 
 
 def build():
-    key = digest(LOCK) + digest(RESIZE) + digest(Path(__file__)) + subprocess.check_output(
+    inputs = (LOCK, RESIZE, DRIVER_PATCH, Path(__file__))
+    key = "".join(map(digest, inputs)) + subprocess.check_output(
         ["xcodebuild", "-version"], text=True)
     marker = NATIVE / "build-id"
     if marker.exists() and marker.read_text() == key:
@@ -151,6 +145,7 @@ def build():
         notices.mkdir()
         shutil.copy(LOCK, notices)
         shutil.copy(RESIZE, notices)
+        shutil.copy(DRIVER_PATCH, notices)
         shutil.copy(driver / "LICENSE", notices / "MPVKit-LGPL.txt")
         for name, (version, _) in PINS["sources"].items():
             for doc in (driver / "dist" / f"{name}-{version}").iterdir():

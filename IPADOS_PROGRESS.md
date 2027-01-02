@@ -161,3 +161,11 @@ Checked downloaded archives with sha256sum and file, verified both tool binaries
 
 - Pushed c00524cc9d3ca60888580df17c40ea760b644d65 with git push fork feature/ipados. [Run 53289191041](https://github.com/moabd58/Harbor/actions/runs/53289191041), job 165029484067, queued for macos-26. The older Intel run was still installing Homebrew tools 14 minutes after checkout.
 - Added an extraction test to tests/test_ipados.py, observed the expected missing-function failure, and restricted scripts/ipados/mpv.py to iOS and simulator support libraries. Tested against the checksum-verified libunibreak release. It retained exactly the device arm64 and simulator arm64 and x86_64 libraries. Ran python3 -B -m unittest discover -s tests -p 'test_*.py' (48 tests, one skipped). Report free space before and after the native step, cap verified host setup at 10 minutes and group CI by the actual runner label, leaving the earlier jobs undisturbed. Exercise the pinned tools on Intel too, as the ARM64 queue remains affected.
+
+- Pushed 29f27edf43ac5163802efb1c8f396c397da61f42 with git push fork feature/ipados. GitHub assigned a macos-15-intel host to [run 53289495126](https://github.com/moabd58/Harbor/actions/runs/53289495126), job 165030464859. Checkout succeeded.
+
+- The replacement Intel run passed Xcode and host tool setup, pnpm setup and frozen install. With this confirmed, cancelled only the obsolete Homebrew run via gh api --method POST repos/moabd58/Harbor/actions/runs/53287480770/cancel. Job 165024123265 logs confirm it was still compiling Meson's dependencies from source (readline, SQLite and xz). No artifact from that superseded run.
+
+### Rust distribution DNS failure
+
+[Run 53289495126](https://github.com/moabd58/Harbor/actions/runs/53289495126) failed during Install Rust. Job 165030464859 logs show XcodeGen and glslang checksums passed, pnpm install --frozen-lockfile and pnpm run typecheck succeeded, then rustup could not resolve static.rust-lang.org. No native compile or IPA. Verified the official channel manifest exists with curl -fsSL --retry 2 https://static.rust-lang.org/dist/channel-rust-1.101.0.toml.sha256. Moved Rust before the longer frontend checks and added bounded rustup retries to .github/workflows/ipados-ipa.yml. Failure after four attempts still stops the build.

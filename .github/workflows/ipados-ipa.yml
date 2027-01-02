@@ -46,6 +46,20 @@ jobs:
       - name: Install verified host build tools
         timeout-minutes: 10
         run: scripts/ipados/host-tools.sh
+      - name: Install Rust
+        run: |
+          targets=aarch64-apple-ios,aarch64-apple-ios-sim
+          if [[ "$(uname -m)" == x86_64 ]]; then targets="$targets,x86_64-apple-ios"; fi
+          for delay in 0 10 30 60; do
+            sleep "$delay"
+            if rustup toolchain install 1.101.0 --no-self-update --profile minimal --target "$targets"; then
+              rustup default 1.101.0
+              rustup target list --installed
+              exit 0
+            fi
+            echo "::warning::Unable to download the Rust toolchain on this attempt"
+          done
+          exit 1
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
@@ -53,12 +67,6 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm run typecheck
-      - name: Install Rust
-        run: |
-          targets=aarch64-apple-ios,aarch64-apple-ios-sim
-          if [[ "$(uname -m)" == x86_64 ]]; then targets="$targets,x86_64-apple-ios"; fi
-          rustup toolchain install 1.101.0 --profile minimal --target "$targets"
-          rustup default 1.101.0
       - uses: actions/cache@v6
         with:
           path: |

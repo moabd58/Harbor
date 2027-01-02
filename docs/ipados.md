@@ -4,7 +4,7 @@
 
 ## Build locally
 
-Use Apple Silicon, Xcode with iPhoneOS and iPhoneSimulator SDKs and an available iPad simulator, Homebrew, Git, Python 3, Node 24, pnpm 11.9.0 and rustup. The workflow selects Xcode 26.3 from the macOS 15 ARM64 image. Check the [runner inventory](https://github.com/actions/runner-images) before changing images. Use a normal case-insensitive macOS volume, a path without spaces, and enough free space for two SDK builds, native source checkouts and SwiftPM downloads.
+Use Apple Silicon, Xcode with iPhoneOS and iPhoneSimulator SDKs and an available iPad simulator, Homebrew, Git, Python 3, Node 24, pnpm 11.9.0 and rustup. The workflow selects Xcode 26.3 from the macOS 26 ARM64 image. Check the [runner inventory](https://github.com/actions/runner-images) before changing images. Use a normal case-insensitive macOS volume, a path without spaces, and enough free space for two SDK builds, native source checkouts and SwiftPM downloads.
 
 Run from the repository root with a clean working tree. Adjust DEVELOPER_DIR to your installation. No Apple team, profile or certificate is needed to run the unsigned pipeline.
 

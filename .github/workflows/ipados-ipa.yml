@@ -14,12 +14,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: ipados-${{ github.event_name }}-${{ github.ref }}
+  group: ipados-macos26-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   ipa:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 180
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
@@ -55,14 +55,28 @@ jobs:
             ~/.cargo/git
             src-tauri/ipados/target
           key: rust-1.101.0-arm64-${{ steps.sdk.outputs.key }}-${{ hashFiles('src-tauri/ipados/Cargo.*', 'harbor-core/Cargo.toml', 'scripts/ipados/**') }}
+      - name: Bundle the local React application
+        run: pnpm run build:ipados
+      - uses: actions/cache/restore@v6
+        id: native
+        with:
+          path: src-tauri/ipados/native
+          key: mpv-ios17-arm64-sim-device-${{ steps.sdk.outputs.key }}-${{ hashFiles('scripts/ipados/mpv*', 'scripts/ipados/build.sh', 'src-tauri/ipados/project.yml') }}
+      - name: Cross-compile and verify libmpv and FFmpeg
+        run: python3 scripts/ipados/mpv.py
+      - uses: actions/cache/save@v6
+        if: steps.native.outputs.cache-hit != 'true'
+        with:
+          path: src-tauri/ipados/native
+          key: ${{ steps.native.outputs.cache-primary-key }}
       - uses: actions/cache@v6
         with:
-          path: |
-            src-tauri/ipados/native
-            ~/Library/Caches/org.swift.swiftpm
-          key: mpv-ios17-arm64-sim-device-${{ steps.sdk.outputs.key }}-${{ hashFiles('scripts/ipados/mpv*', 'scripts/ipados/build.sh', 'src-tauri/ipados/project.yml') }}
-      - name: Build ARM64 applications
-        run: scripts/ipados/build.sh iphonesimulator iphoneos
+          path: ~/Library/Caches/org.swift.swiftpm
+          key: swiftpm-arm64-${{ steps.sdk.outputs.key }}-${{ hashFiles('src-tauri/ipados/native/Package.swift') }}
+      - name: Build ARM64 device application
+        run: scripts/ipados/xcode.sh iphoneos
+      - name: Build ARM64 simulator application
+        run: scripts/ipados/xcode.sh iphonesimulator
       - name: Verify simulator and package unsigned device binary
         shell: bash
         run: |
@@ -89,7 +103,7 @@ jobs:
   signed:
     if: github.event_name == 'workflow_dispatch' && inputs.sign
     needs: ipa
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7

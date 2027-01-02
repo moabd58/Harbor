@@ -113,3 +113,21 @@ class ArtifactDownload(unittest.TestCase):
         self.evidence_zip()
         with self.assertRaisesRegex(ValueError, "Missing build evidence"):
             deliver.verify_download(self.raw, self.evidence, self.root / "result")
+
+
+class PackageInput(unittest.TestCase):
+    def test_missing_device_bundle_reports_build_step(self):
+        import shutil
+        import subprocess
+
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            script = base / "scripts/ipados/package.sh"
+            script.parent.mkdir(parents=True)
+            shutil.copyfile(Path(__file__).parents[1] / "scripts/ipados/package.sh", script)
+            result = subprocess.run(["bash", script], capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("iphoneos/Products/Harbor.app", result.stderr)
+            self.assertIn("scripts/ipados/build.sh iphoneos", result.stderr)
+            self.assertFalse(list(base.rglob("*.ipa")))
+            self.assertFalse(list(base.rglob("pack.*")))

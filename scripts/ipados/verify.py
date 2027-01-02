@@ -45,7 +45,9 @@ def verify(app, platform, frontend):
             if os.access(path, os.X_OK) or re.search(r"Mach-O|ELF|PE32", output("file", "-b", path)):
                 raise ValueError(f"unexpected executable {path}")
     print(output("file", binary))
-    require(output("lipo", "-archs", binary).strip() == "arm64", "arm64 only")
+    expected_arch = "arm64" if device else os.uname().machine
+    require(expected_arch in ("arm64", "x86_64"), "supported Apple CPU")
+    require(output("lipo", "-archs", binary).strip() == expected_arch, expected_arch + " only")
     metadata = output("xcrun", "vtool", "-show-build", binary)
     print(metadata)
     require(re.findall(r"\bplatform\s+(\w+)", metadata) == [platform], "Mach-O platform " + platform)

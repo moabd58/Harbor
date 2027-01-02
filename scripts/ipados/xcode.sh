@@ -26,8 +26,16 @@ echo '{"images":[{"filename":"icon.png","idiom":"universal","platform":"ios","si
 xcodegen generate
 for sdk in "${@:-iphoneos}"; do
   case "$sdk" in
-    iphoneos) triple=aarch64-apple-ios; destination='generic/platform=iOS' ;;
-    iphonesimulator) triple=aarch64-apple-ios-sim; destination='generic/platform=iOS Simulator' ;;
+    iphoneos) arch=arm64; triple=aarch64-apple-ios; destination='generic/platform=iOS' ;;
+    iphonesimulator)
+      destination='generic/platform=iOS Simulator'
+      arch=$(uname -m)
+      case "$arch" in
+        arm64) triple=aarch64-apple-ios-sim ;;
+        x86_64) triple=x86_64-apple-ios ;;
+        *) exit 2 ;;
+      esac
+      ;;
     *) exit 2 ;;
   esac
   out="$PWD/build/$sdk"
@@ -36,7 +44,7 @@ for sdk in "${@:-iphoneos}"; do
   cp "target/$triple/release/libharbor_ipados.a" "$out/"
   xcodebuild -project Harbor.xcodeproj -scheme Harbor -sdk "$sdk" -destination "$destination" \
     -configuration "$config" -derivedDataPath "$out/DerivedData" \
-    CONFIGURATION_BUILD_DIR="$out/Products" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+    ARCHS="$arch" CONFIGURATION_BUILD_DIR="$out/Products" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
     CODE_SIGN_IDENTITY="" PRODUCT_BUNDLE_IDENTIFIER="${BUNDLE_ID:-app.harbor.ipados}" \
     DEVELOPMENT_TEAM="${APPLE_TEAM:-}" CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER:-1}" build
   test -x "$out/Products/Harbor.app/Harbor"

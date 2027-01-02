@@ -140,3 +140,11 @@ Confirmed moabd58/Harbor is a public fork of HarborCommunity/Harbor with push pe
 ### Runner capacity and native caching
 
 The macos-15 job remained queued for over nine minutes with no runner, steps, annotations, pending deployments or billable time. The GitHub status API reported Actions operational. Runner images README lists macos-26 as the current macos-latest ARM64 image and images/macos/macos-26-arm64-Readme.md lists Xcode 26.3 (17C529) and iPad simulators. Target the explicit macos-26 pool using a separate concurrency group to preserve the earlier queue position. Split UI, native libraries, device and simulator into separate workflow steps. Save the verified mpv cache before compiling the app, so an app failure can reuse the expensive native build. scripts/ipados/build.sh retains the same local interface and calls the shared scripts/ipados/xcode.sh. Bash syntax, actionlint and git diff --check passed.
+
+- `git push fork feature/ipados` succeeded at 684192580e91df8059487cdcbc98e0d6f2cf10f9, triggering [macOS 26 run 53286738532](https://github.com/moabd58/Harbor/actions/runs/53286738532) with job 165021800932. Waiting on both hosted runner queues. No job cancelled.
+
+### Hosted ARM64 capacity
+
+Run 53285735646 concluded failure after 15 minutes, with job 165018626967 cancelled by GitHub before any step started. `gh api repos/moabd58/Harbor/check-runs/165018626967/annotations` reported “The job was not acquired by Runner of type hosted even after multiple attempts” and “Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.” Artifact count zero. No compiler logs exist. The second ARM64 run remained queued.
+
+Confirmed the standard macos-15-intel runner image includes Xcode 26.3 (17C529) and iPad simulators. Added an explicitly selected fallback host for capacity outages. Apple Silicon remains the default. The fallback cross-compiles aarch64-apple-ios for device and uses x86_64-apple-ios for a runnable simulator. Device architecture and Mach-O platform gates remain mandatory, including a new rejection test for an Intel device executable. No larger paid runner requested.

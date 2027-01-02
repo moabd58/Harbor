@@ -38,12 +38,13 @@ class IPADVerification(unittest.TestCase):
                          CFBundlePackageType="APPL", CFBundleExecutable="Harbor")
         (self.app / "Harbor").touch(mode=0o700)
         (self.app / "Assets.car").write_bytes(b"fixture")
+        self.arch = "arm64"
         self.platform = "IOS"
         self.link = "/usr/lib/libSystem.B.dylib"
 
     def tool(self, *args):
         if args[0] == "lipo":
-            return "arm64"
+            return self.arch
         if args[1] == "vtool":
             return f"platform {self.platform}\nminos 17.0\n"
         if args[0] == "otool":
@@ -59,6 +60,10 @@ class IPADVerification(unittest.TestCase):
     def test_arm64_macos_and_simulator_fail(self):
         for self.platform in ("MACOS", "IOSSIMULATOR"):
             self.rejects("Mach-O platform")
+
+    def test_device_always_requires_arm64_even_on_intel_host(self):
+        self.arch = "x86_64"
+        self.rejects("arm64 only")
 
     def test_iphone_family_fails(self):
         self.info["UIDeviceFamily"] = [1, 2]

@@ -424,6 +424,8 @@ Some features do use Harbor's community backend at `harborcommunity.site`:
 
 ## Install
 
+**Experimental iPadOS 17+ port** on `feature/ipados`. The Apple build and device playback are awaiting verification. On an Apple Silicon Mac, set up the toolchain in [the iPad guide](docs/ipados.md), then run `scripts/ipados/build.sh iphonesimulator iphoneos` and `scripts/ipados/package.sh`. An unsigned IPA needs signing before installation. The guide covers Xcode personal provisioning, TestFlight distribution, AltStore and Sideloadly, along with [feature limits](docs/ipados.md#feature-parity) and [the test record](IPADOS_PROGRESS.md).
+
 Download the latest build for macOS or Windows from the [Releases page](https://github.com/HarborCommunity/Harbor/releases), use the [unofficial Linux packages](https://github.com/Thunderhawkk/harbor-linux), or open Harbor in your browser.
 
 | Platform    | Format                                                                                          |

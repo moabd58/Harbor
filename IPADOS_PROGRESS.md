@@ -84,3 +84,37 @@ Read the log and confirmed feature/ipados at bbbb081. Final `NODE_OPTIONS=--max-
 ### Delivery recovery after 2ee2fd4
 
 Added scripts/ipados/deliver.py for public fork creation, permission checks, branch-only push, matching run monitoring, failed log retrieval and verified artifact download using an authorized GitHub CLI session. It can also import an incremental bundle into a temporary repository. No remote changes without --publish. Added three synthetic archive tests for raw and wrapped downloads, checksum mismatch and simulator evidence. `python3 -B -m unittest discover -s tests -p 'test_*.py'` ran 44 with one skip and zero failures. A shallow local import of the test bundle using git fetch and git bundle verify resolved to 2ee2fd4. End-to-end Actions delivery remains blocked at repository permissions.
+
+## Phase 7 — current handoff after 6db2741
+
+**Incomplete.** Phase 1 is complete. The implementation for phases 2–6 is in the branch with open Apple acceptance gates. Phase 3 has no first IPA and phase 7 has no successful Actions run or artifact. There is no run URL, Apple build SHA, IPA checksum, file size, signing result, installation result or device test to report. The Apple project is generated on macOS from src-tauri/ipados/project.yml by scripts/ipados/build.sh. See [build, signing, installation, parity matrix and hardware checklist](docs/ipados.md). README.md links to the guide. Use `git log --oneline 7d7658c..HEAD` for the final documentation commit and `git diff --stat 7d7658c..HEAD` for all changed paths.
+
+### Test commands and scope
+
+The following commands reproduce the selected Node runs from the repository root. They overlap and cover 112 unique files, including the two player files rerun after fixing the UUID issue. The entire 2,228-file Node suite, production Android and TV builds, and all hardware tests remain unexecuted.
+
+```bash
+node --import ./scripts/node-test-environment.mjs --experimental-loader ./scripts/node-test-loader.mjs --test --test-concurrency=1 tests/player-android-mpv.test.ts tests/phone-navigation.test.ts tests/player-resume-load.test.ts tests/mobile*.test.ts tests/player-initial-volume.test.ts tests/room-format-names.test.ts tests/subtitle-*.test.ts
+node --import ./scripts/node-test-environment.mjs --experimental-loader ./scripts/node-test-loader.mjs --test --test-concurrency=1 tests/player-ipados.test.ts tests/subtitle-{ass-native,sdh-filter,player-lifecycle}.test.ts tests/{account-secrets,secret-store-*,safe-fetch-*,settings-deep-links,theme-harbor-phone-shell,player-window-fullscreen,tizen-input}.test.ts
+node --import ./scripts/node-test-environment.mjs --experimental-loader ./scripts/node-test-loader.mjs --test --test-concurrency=1 tests/player-{ipados,android-mpv}.test.ts
+node --import ./scripts/node-test-environment.mjs --experimental-loader ./scripts/node-test-loader.mjs --test --test-concurrency=2 tests/{app-*,css-rules,file-identity-compare,install-features-background-work,mpv-*,player-android-mpv,player-ipados,player-embedded-captions,player-*fullscreen*,rtl-*,startup-*,tauri-*,translated-windows,theme-harbor-phone-shell}.test.*
+python3 -B -m unittest discover -s tests -p 'test_*.py'
+cargo test --locked --manifest-path harbor-core/Cargo.toml --all-targets
+NODE_OPTIONS=--max-old-space-size=6144 pnpm run typecheck
+NODE_OPTIONS=--max-old-space-size=6144 pnpm run build
+NODE_OPTIONS=--max-old-space-size=6144 pnpm run build:ipados
+for f in scripts/ipados/*.sh; do bash -n "$f" || exit; done
+actionlint .github/workflows/ipados-ipa.yml
+rustfmt --edition 2021 --config skip_children=true --check src-tauri/ipados/src/{native,lib}.rs src-tauri/ipados/build.rs
+pnpm dlx --package=vite-plus@1.5.1 vp fmt --check $(git diff --name-only 7d7658c | grep -E '\.(tsx?|css|md|ya?ml|toml|json)$')
+pnpm dlx --package=vite-plus@1.5.1 vp check --no-fmt $(git diff --name-only 7d7658c | grep -E '\.tsx?$')
+git diff --check 7d7658c
+```
+
+Previously blocked local checks were `TAURI_CONFIG='{"bundle":{"externalBin":[],"resources":[]}}' cargo check --locked --manifest-path src-tauri/Cargo.toml` (GLib), `pnpm tauri:build:linux-system` (Capstan JDK), and normal `cargo check --locked --target aarch64-apple-ios` in src-tauri/ipados (Apple SDK). No changes to existing checks or TLS validation to evade those failures.
+
+### Next action
+
+1. Check `git status -sb`, `git log -1`, `gh api user --jq .login` and `gh api repos/moabd58/Harbor --jq .permissions`. If the same integration still cannot create a fork, use an authorized personal GitHub CLI session with fork, workflow write and Actions access. Do not push to upstream.
+2. From this clean branch run `python3 scripts/ipados/deliver.py --owner moabd58 --publish --create-fork --enable-actions`. From the extracted recovery archive use `python3 deliver.py --owner moabd58 --bundle Harbor-iPadOS.bundle --publish --create-fork --enable-actions`. The command prints the exact SHA, waits for the matching push workflow, shows failed logs when possible, and checks the downloaded artifact and report on success. Do not publish releases.
+3. If blocked, capture the failing step, URL and full error. Apply a targeted fix, test it and commit to feature/ipados. Run the helper again with the new commit. For a Mac build without GitHub use the commands in docs/ipados.md. Confirm actual native build, linkage, simulator startup and decoding before distributing an IPA. Record physical device tests separately.

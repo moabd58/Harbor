@@ -162,3 +162,4 @@ src-tauri/resources/music-module/
 /src-tauri/ipados/Assets.xcassets/
 /src-tauri/ipados/Info.plist
 /src-tauri/ipados/native/
+/Harbor-build-*/

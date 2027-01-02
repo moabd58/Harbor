@@ -16,6 +16,20 @@ from scripts.ipados import deliver, mpv, verify
 
 
 class ArchivePlatform(unittest.TestCase):
+    def test_extracts_only_ios_static_libraries(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            archive = root / "support.zip"
+            with ZipFile(archive, "w") as files:
+                files.writestr("include/api.h", b"header")
+                for platform in ("ios", "isimulator", "macos", "maccatalyst", "tvos", "xros"):
+                    files.writestr(f"lib/{platform}/thin/arm64/lib/support.a", b"library")
+                    files.writestr(f"pkgconfig-example/{platform}/arm64/support.pc", b"config")
+            mpv.extract_support(archive)
+            for folder in ("lib", "pkgconfig-example"):
+                self.assertEqual({f.name for f in (root / folder).iterdir()}, {"ios", "isimulator"})
+            self.assertEqual((root / "include/api.h").read_bytes(), b"header")
+
     def test_device_and_simulator(self):
         mpv.check_platforms(["cmd LC_BUILD_VERSION", " platform 2", "platform IOS"], False)
         mpv.check_platforms(["platform 7", "platform iOS Simulator"], True)

@@ -7,6 +7,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+from zipfile import ZipFile
 
 HERE = Path(__file__).resolve().parent
 LOCK = HERE / "mpv.lock.json"
@@ -37,6 +38,19 @@ def digest(path):
     return result.hexdigest()
 
 
+def extract_support(archive):
+    # MPVKit's all-platform archives also contain desktop, Catalyst, tvOS
+    # and visionOS static libraries. Preserve include symlinks with unzip.
+    exclude = set()
+    with ZipFile(archive) as files:
+        for name in files.namelist():
+            parts = name.split("/")
+            if (len(parts) >= 3 and parts[0] in {"lib", "pkgconfig-example"}
+                    and parts[1] not in {"ios", "isimulator"}):
+                exclude.add(f"{parts[0]}/{parts[1]}/*")
+    run("unzip", "-q", archive, "-d", archive.parent, *(["-x", *sorted(exclude)] if exclude else []))
+
+
 def prepare(driver):
     # Use only pre-verified support archives. The pinned release manifest
     # already has the SwiftPM checksums, so omit the driver's release updater.
@@ -62,7 +76,7 @@ def prepare(driver):
         run("curl", "--proto", "=https", "-fsSL", "--retry", "3", url, "-o", archive)
         if digest(archive) != sha:
             raise ValueError(f"Bad checksum: {url}")
-        run("unzip", "-q", archive, "-d", path)
+        extract_support(archive)
 
 
 def manifest(text):

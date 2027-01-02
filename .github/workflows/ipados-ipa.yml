@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ipados-${{ (inputs.intel || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ipad-intel]'))) && 'intel' || 'macos26' }}-${{ github.event_name }}-${{ github.ref }}
+  group: ipados-${{ (inputs.intel || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ipad-intel]'))) && 'macos-15-intel' || 'macos-26' }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -44,6 +44,7 @@ jobs:
           xcodebuild -showsdks
           echo "key=$(uname -m)-$(xcodebuild -version | tail -1 | tr -d ' ')-$(xcrun --sdk iphoneos --show-sdk-version)-$(xcrun --sdk iphonesimulator --show-sdk-version)" >> "$GITHUB_OUTPUT"
       - name: Install verified host build tools
+        timeout-minutes: 10
         run: scripts/ipados/host-tools.sh
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
@@ -73,7 +74,10 @@ jobs:
           path: src-tauri/ipados/native
           key: mpv-ios17-arm64-sim-device-${{ steps.sdk.outputs.key }}-${{ hashFiles('scripts/ipados/mpv*', 'scripts/ipados/host-tools.sh', 'scripts/ipados/build.sh', 'src-tauri/ipados/project.yml') }}
       - name: Cross-compile and verify libmpv and FFmpeg
-        run: python3 scripts/ipados/mpv.py
+        run: |
+          df -h .
+          python3 scripts/ipados/mpv.py
+          df -h .
       - uses: actions/cache/save@v6
         if: steps.native.outputs.cache-hit != 'true'
         with:

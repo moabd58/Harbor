@@ -70,6 +70,11 @@ def check_fork(repo, create, enable):
     if (info["full_name"] != repo or info["private"] or not info["fork"]
             or info["parent"]["full_name"] != UPSTREAM or not info["permissions"]["push"]):
         raise SystemExit("Expected your writable public fork of " + UPSTREAM)
+    # A connector can push and read active runs without access to repository
+    # administration. Avoid requesting admin settings for an active workflow.
+    workflows = api(endpoint + "/actions/workflows?per_page=100")["workflows"]
+    if any(w["path"] == WORKFLOW and w["state"] == "active" for w in workflows):
+        return
     settings = endpoint + "/actions/permissions"
     if not api(settings)["enabled"]:
         if not enable:

@@ -2,6 +2,8 @@
 from contextlib import redirect_stdout
 from hashlib import sha256
 import io
+import json
+import subprocess
 from pathlib import Path
 import plistlib
 import tempfile
@@ -118,7 +120,6 @@ class ArtifactDownload(unittest.TestCase):
 class PackageInput(unittest.TestCase):
     def test_missing_device_bundle_reports_build_step(self):
         import shutil
-        import subprocess
 
         with tempfile.TemporaryDirectory() as folder:
             base = Path(folder)
@@ -131,3 +132,16 @@ class PackageInput(unittest.TestCase):
             self.assertIn("scripts/ipados/build.sh iphoneos", result.stderr)
             self.assertFalse(list(base.rglob("*.ipa")))
             self.assertFalse(list(base.rglob("pack.*")))
+
+class ForkAccess(unittest.TestCase):
+    @patch.object(deliver, "api")
+    @patch.object(deliver.subprocess, "run")
+    def test_active_workflow_needs_no_admin_access(self, run, api):
+        repo = "example/Harbor"
+        run.return_value = subprocess.CompletedProcess([], 0, stdout=json.dumps({
+            "full_name": repo, "private": False, "fork": True,
+            "parent": {"full_name": deliver.UPSTREAM}, "permissions": {"push": True},
+        }))
+        api.return_value = {"workflows": [{"path": deliver.WORKFLOW, "state": "active"}]}
+        deliver.check_fork(repo, create=False, enable=True)
+        api.assert_called_once_with("repos/" + repo + "/actions/workflows?per_page=100")

@@ -45,8 +45,14 @@ def extract_support(archive):
     with ZipFile(archive) as files:
         for name in files.namelist():
             parts = name.split("/")
-            if (len(parts) >= 3 and parts[0] in {"lib", "pkgconfig-example"}
-                    and parts[1] not in {"ios", "isimulator"}):
+            if len(parts) < 3 or parts[0] not in {"lib", "pkgconfig-example"}:
+                continue
+            # BuildVulkan restores its thin libraries from a nested XCFramework.
+            # Only the other drivers look in lib/{ios,isimulator}/thin.
+            if parts[1].endswith(".xcframework"):
+                if len(parts) > 3 and parts[2] not in {"ios-arm64", "ios-arm64_x86_64-simulator"}:
+                    exclude.add("/".join(parts[:3]) + "/*")
+            elif parts[1] not in {"ios", "isimulator"}:
                 exclude.add(f"{parts[0]}/{parts[1]}/*")
     run("unzip", "-q", archive, "-d", archive.parent, *(["-x", *sorted(exclude)] if exclude else []))
 

@@ -60,6 +60,21 @@ jobs:
             echo "::warning::Unable to download the Rust toolchain on this attempt"
           done
           exit 1
+      - uses: actions/cache/restore@v6
+        id: native
+        with:
+          path: src-tauri/ipados/native
+          key: mpv-ios17-arm64-sim-device-${{ steps.sdk.outputs.key }}-${{ hashFiles('scripts/ipados/mpv*', 'scripts/ipados/host-tools.sh', 'scripts/ipados/build.sh', 'src-tauri/ipados/project.yml') }}
+      - name: Cross-compile and verify libmpv and FFmpeg
+        run: |
+          df -h .
+          python3 scripts/ipados/mpv.py
+          df -h .
+      - uses: actions/cache/save@v6
+        if: steps.native.outputs.cache-hit != 'true'
+        with:
+          path: src-tauri/ipados/native
+          key: ${{ steps.native.outputs.cache-primary-key }}
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
@@ -76,21 +91,6 @@ jobs:
           key: rust-1.101.0-arm64-${{ steps.sdk.outputs.key }}-${{ hashFiles('src-tauri/ipados/Cargo.*', 'harbor-core/Cargo.toml', 'scripts/ipados/**') }}
       - name: Bundle the local React application
         run: pnpm run build:ipados
-      - uses: actions/cache/restore@v6
-        id: native
-        with:
-          path: src-tauri/ipados/native
-          key: mpv-ios17-arm64-sim-device-${{ steps.sdk.outputs.key }}-${{ hashFiles('scripts/ipados/mpv*', 'scripts/ipados/host-tools.sh', 'scripts/ipados/build.sh', 'src-tauri/ipados/project.yml') }}
-      - name: Cross-compile and verify libmpv and FFmpeg
-        run: |
-          df -h .
-          python3 scripts/ipados/mpv.py
-          df -h .
-      - uses: actions/cache/save@v6
-        if: steps.native.outputs.cache-hit != 'true'
-        with:
-          path: src-tauri/ipados/native
-          key: ${{ steps.native.outputs.cache-primary-key }}
       - uses: actions/cache@v6
         with:
           path: ~/Library/Caches/org.swift.swiftpm

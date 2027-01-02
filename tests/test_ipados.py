@@ -30,6 +30,20 @@ class ArchivePlatform(unittest.TestCase):
                 self.assertEqual({f.name for f in (root / folder).iterdir()}, {"ios", "isimulator"})
             self.assertEqual((root / "include/api.h").read_bytes(), b"header")
 
+    def test_retains_moltenvk_xcframework_input_for_both_ios_sdks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            archive = root / "vulkan.zip"
+            framework = Path("lib/MoltenVK.xcframework")
+            with ZipFile(archive, "w") as files:
+                for tag in ("ios-arm64", "ios-arm64_x86_64-simulator", "macos-arm64_x86_64",
+                            "ios-arm64_x86_64-maccatalyst"):
+                    files.writestr(str(framework / tag / "libMoltenVK.a"), b"library")
+                files.writestr("pkgconfig-example/ios/arm64/vulkan.pc", b"config")
+            mpv.extract_support(archive)
+            self.assertEqual({f.name for f in (root / framework).iterdir()},
+                             {"ios-arm64", "ios-arm64_x86_64-simulator"})
+
     def test_device_and_simulator(self):
         mpv.check_platforms(["cmd LC_BUILD_VERSION", " platform 2", "platform IOS"], False)
         mpv.check_platforms(["platform 7", "platform iOS Simulator"], True)

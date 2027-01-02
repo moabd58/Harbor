@@ -169,3 +169,15 @@ Checked downloaded archives with sha256sum and file, verified both tool binaries
 ### Rust distribution DNS failure
 
 [Run 53289495126](https://github.com/moabd58/Harbor/actions/runs/53289495126) failed during Install Rust. Job 165030464859 logs show XcodeGen and glslang checksums passed, pnpm install --frozen-lockfile and pnpm run typecheck succeeded, then rustup could not resolve static.rust-lang.org. No native compile or IPA. Verified the official channel manifest exists with curl -fsSL --retry 2 https://static.rust-lang.org/dist/channel-rust-1.101.0.toml.sha256. Moved Rust before the longer frontend checks and added bounded rustup retries to .github/workflows/ipados-ipa.yml. Failure after four attempts still stops the build.
+
+- Actionlint, Vite+ fmt and git diff --check passed. The official Rust 1.101.0 manifest lists both Mac compilers and all three targeted iOS standard libraries as available. Pushed 0a71f4f310fc91439ca3d4108d3ea6a43acf308b with git push fork feature/ipados. [Run 53290303243](https://github.com/moabd58/Harbor/actions/runs/53290303243) started on macos-15-intel, job 165032980511.
+
+- Run 53290303243 passed Rust installation and frozen package install. [Run 53289191041](https://github.com/moabd58/Harbor/actions/runs/53289191041) ended in failure after 15 minutes. Its macos-26 job 165029484067 never ran. Confirmed via gh api repos/moabd58/Harbor/check-runs/165029484067/annotations that GitHub again reported hosted macOS ARM64 capacity constraints. Continue using the active Intel build for ARM64 iOS.
+
+- Run 53290303243 passed pnpm run typecheck and pnpm run build:ipados on the hosted Mac. The job entered python3 scripts/ipados/mpv.py with no existing iOS library cache.
+
+### MoltenVK archive layout
+
+Run 53290303243 failed at the FFmpeg configure stage. The job log reported “Package 'vulkan', required by 'libplacebo', not found” for arm64 iOS. The unzip log showed lib/MoltenVK.xcframework was excluded. MPVKit's BuildVulkan reads this nested archive structure rather than lib/ios/thin. Added a failing case in tests/test_ipados.py and adjusted scripts/ipados/mpv.py to keep ios-arm64 and ios-arm64_x86_64-simulator in an XCFramework, retaining the other driver path handling. Changed workflow step order to get native failure logs earlier and save a successful native cache before the UI build.
+
+- Ran python3 -B -m unittest discover -s tests -p 'test_*.py' (49 tests, one skipped). Downloaded and verified the exact pinned vulkan, libplacebo, libdovi, libshaderc and lcms2 releases. Ran PYTHONPATH=$PWD python3 -B ../scratch/validate-molten.py against all five. Confirmed both MoltenVK library files exist and pkg-config --exists --print-errors 'libplacebo >= 7.351.0' resolves libplacebo 7.387.0 and Vulkan 1.4.357 for device arm64 and simulator arm64 and x86_64. This checks the package metadata, not Apple linkage.

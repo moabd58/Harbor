@@ -1,5 +1,6 @@
 """Exercise packaging rejection paths without requiring Apple tools."""
 from contextlib import redirect_stdout
+from hashlib import sha256
 import io
 from pathlib import Path
 import plistlib
@@ -7,7 +8,9 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from scripts.ipados import mpv, verify
+from zipfile import ZipFile
+
+from scripts.ipados import deliver, mpv, verify
 
 
 class ArchivePlatform(unittest.TestCase):
@@ -69,3 +72,44 @@ class IPADVerification(unittest.TestCase):
 
     def test_absent_static_mpv_fails(self):
         self.rejects("linked mpv_create")
+
+class ArtifactDownload(unittest.TestCase):
+    """Synthetic ZIP contents only. Apple SDK checks run in the macOS job."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.raw = self.root / "raw.zip"
+        self.evidence = self.root / "evidence.zip"
+        with ZipFile(self.raw, "w") as archive:
+            archive.writestr("Payload/Harbor.app/Info.plist", b"test fixture")
+        self.digest = sha256(self.raw.read_bytes()).hexdigest()
+        self.report = "\n".join(["OK Mach-O platform IOS", "OK arm64 only", "OK linked mpv_initialize",
+                                  "OK linked avcodec_open2", "Ready. libmpv client API"])
+
+    def evidence_zip(self):
+        with ZipFile(self.evidence, "w") as archive:
+            archive.writestr(deliver.IPA + ".sha256", self.digest + "  " + deliver.IPA)
+            archive.writestr("verification.txt", self.report)
+
+    def test_raw_and_wrapped(self):
+        self.evidence_zip()
+        wrapped = self.root / "wrapped.zip"
+        with ZipFile(wrapped, "w") as archive:
+            archive.write(self.raw, deliver.IPA)
+        for file in (wrapped, self.raw):
+            digest, _, _ = deliver.verify_download(file, self.evidence, self.root / file.stem)
+            self.assertEqual(digest, self.digest)
+
+    def test_tampered_download(self):
+        self.digest = "0" * 64
+        self.evidence_zip()
+        with self.assertRaisesRegex(ValueError, "checksum mismatch"):
+            deliver.verify_download(self.raw, self.evidence, self.root / "result")
+
+    def test_simulator_report_rejected(self):
+        self.report = self.report.replace("IOS", "IOSSIMULATOR")
+        self.evidence_zip()
+        with self.assertRaisesRegex(ValueError, "Missing build evidence"):
+            deliver.verify_download(self.raw, self.evidence, self.root / "result")

@@ -21,6 +21,7 @@ targets:
       path: Info.plist
       properties:
         LSRequiresIPhoneOS: true
+        NSLocalNetworkUsageDescription: Harbor connects to media servers you configure on your local network.
         UILaunchScreen:
           UIColorName: LaunchBackground
           UIImageName: LaunchLogo

@@ -2,7 +2,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 export BUNDLE_ID="${BUNDLE_ID:-app.harbor.ipados}"
-export TAURI_CONFIG=$(python3 -c 'import json, os; print(json.dumps({"identifier": os.environ["BUNDLE_ID"]}))')
+TAURI_CONFIG=$(python3 -c 'import json, os; print(json.dumps({"identifier": os.environ["BUNDLE_ID"]}))')
+export TAURI_CONFIG
 config=${CONFIGURATION:-Release}
 [[ "$config" == Release || "$config" == Debug ]] || exit 2
 pnpm run build:ipados
